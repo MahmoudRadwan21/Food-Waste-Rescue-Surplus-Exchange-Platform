@@ -1,0 +1,15 @@
+@model FoodWasteRescue.Web.Data.NavLinkModel
+@using FoodWasteRescue.Web.Data
+@{
+    // Highlight the link when the current URL is this link or lives under it.
+    var path = Context.Request.Path;
+    var active = Model.Href == "/"
+        ? path == "/"
+        : path.StartsWithSegments(Model.Href, StringComparison.OrdinalIgnoreCase);
+}
+<a class="nav-link" href="@Model.Href" data-label="@Model.Label" title="@Model.Label"
+   aria-current="@(active ? "page" : null)">
+    <svg viewBox="0 0 24 24">@Html.Raw(Icons.Get(Model.Icon))</svg>
+    <span class="label">@Model.Label</span>
+    @if (Model.Badge is int n) { <em class="pill">@n</em> }
+</a>
