@@ -19,9 +19,19 @@ app.UseHttpsRedirection();
 
 app.UseRouting();
 
+
+app.Use(async (ctx, next) =>
+{
+    if (app.Environment.IsDevelopment() && ctx.Request.Query.TryGetValue("role", out var r))
+        ctx.Response.Cookies.Append("dev_role", r.ToString());
+    await next();
+});
+
+
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
 app.MapRazorPages()
    .WithStaticAssets();
 
