@@ -1,0 +1,18 @@
+@page
+@using FoodWasteRescue.Web.Data
+@{
+    ViewData["Title"] = "Hash test";
+    var first = PasswordHasher.Hash("Admin@123");
+    var second = PasswordHasher.Hash("Admin@123");
+}
+
+<div class="page-head"><div><h1>Hash test</h1><p>Temporary page, will be deleted.</p></div></div>
+
+<section class="card">
+    <p><b>Hash 1:</b> @first</p>
+    <p><b>Hash 2:</b> @second</p>
+    <p><b>Length:</b> @first.Length</p>
+    <p><b>Two hashes are different:</b> @(first != second)</p>
+    <p><b>Correct password verifies:</b> @PasswordHasher.Verify("Admin@123", first)</p>
+    <p><b>Wrong password verifies:</b> @PasswordHasher.Verify("wrong", first)</p>
+</section>
