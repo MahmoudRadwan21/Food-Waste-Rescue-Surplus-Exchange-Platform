@@ -1,0 +1,16 @@
+@page
+@model DbTestModel
+@{
+    ViewData["Title"] = "Database test";
+}
+
+<h1>Database connection test</h1>
+
+@if (Model.ErrorMessage == null)
+{
+    <p class="text-success">Connected. The database has @Model.TableCount tables.</p>
+}
+else
+{
+    <p class="text-danger">Connection failed: @Model.ErrorMessage</p>
+}
