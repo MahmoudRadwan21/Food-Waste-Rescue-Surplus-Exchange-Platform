@@ -1,0 +1,158 @@
+@page
+@model RegisterModel
+@{
+    ViewData["Title"] = "Create account";
+}
+
+<div class="auth-center">
+    <div class="auth-box" style="max-width:680px">
+        <div class="page-head">
+            <div>
+                <h1>Create your account</h1>
+                <p>Providers share surplus food. Recipient organizations collect it. An administrator approves every new account.</p>
+            </div>
+        </div>
+
+        <section class="card">
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div style="display:grid; gap:18px">
+                    <label class="field">
+                        I am a
+                        <select asp-for="AccountType">
+                            <option value="Provider">Food provider (restaurant, bakery, supermarket)</option>
+                            <option value="Recipient">Recipient organization (charity, food bank)</option>
+                        </select>
+                        <span asp-validation-for="AccountType" class="text-danger"></span>
+                    </label>
+
+                    <div class="form-grid">
+                        <label class="field">
+                            Username
+                            <input asp-for="Username" type="text" autocomplete="username" />
+                            <span asp-validation-for="Username" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Email
+                            <input asp-for="Email" type="email" autocomplete="email" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Phone (optional)
+                            <input asp-for="Phone" type="text" autocomplete="tel" />
+                            <span asp-validation-for="Phone" class="text-danger"></span>
+                        </label>
+                    </div>
+
+                    <div class="form-grid">
+                        <label class="field">
+                            Password
+                            <div class="password-wrap">
+                                <input asp-for="Password" type="password" autocomplete="new-password" />
+                                <button class="toggle-pass" type="button" data-toggle-password aria-label="Show password">
+                                    <svg class="i-show" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg class="i-hide" viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0112 19C5 19 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 5.1A10.6 10.6 0 0112 5c7 0 11 7 11 7a18.6 18.6 0 01-2.2 3.2M1 1l22 22" /></svg>
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Repeat password
+                            <div class="password-wrap">
+                                <input asp-for="ConfirmPassword" type="password" autocomplete="new-password" />
+                                <button class="toggle-pass" type="button" data-toggle-password aria-label="Show password">
+                                    <svg class="i-show" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z" /><circle cx="12" cy="12" r="3" /></svg>
+                                    <svg class="i-hide" viewBox="0 0 24 24"><path d="M17.9 17.9A10.9 10.9 0 0112 19C5 19 1 12 1 12a18.5 18.5 0 015.1-5.9M9.9 5.1A10.6 10.6 0 0112 5c7 0 11 7 11 7a18.6 18.6 0 01-2.2 3.2M1 1l22 22" /></svg>
+                                </button>
+                            </div>
+                            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                        </label>
+                    </div>
+
+                    <div id="provider-fields" class="form-grid" hidden="@(Model.AccountType != "Provider")">
+                        <label class="field">
+                            Business name
+                            <input asp-for="BusinessName" type="text" />
+                            <span asp-validation-for="BusinessName" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Business type
+                            <select asp-for="BusinessType">
+                                <option value="">Choose...</option>
+                                <option>Restaurant</option>
+                                <option>Supermarket</option>
+                                <option>Bakery</option>
+                                <option>Other</option>
+                            </select>
+                            <span asp-validation-for="BusinessType" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            License number
+                            <input asp-for="LicenseNumber" type="text" />
+                            <span asp-validation-for="LicenseNumber" class="text-danger"></span>
+                        </label>
+                        <label class="field" style="grid-column:1 / -1">
+                            Description (optional)
+                            <textarea asp-for="Description"></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </label>
+                    </div>
+
+                    <div id="recipient-fields" class="form-grid" hidden="@(Model.AccountType != "Recipient")">
+                        <label class="field">
+                            Organization name
+                            <input asp-for="OrganizationName" type="text" />
+                            <span asp-validation-for="OrganizationName" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Organization type
+                            <select asp-for="OrganizationType">
+                                <option value="">Choose...</option>
+                                <option>Charity</option>
+                                <option>Food Bank</option>
+                                <option>Community Organization</option>
+                            </select>
+                            <span asp-validation-for="OrganizationType" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Registration number
+                            <input asp-for="RegistrationNumber" type="text" />
+                            <span asp-validation-for="RegistrationNumber" class="text-danger"></span>
+                        </label>
+                        <label class="field">
+                            Contact person
+                            <input asp-for="ContactPerson" type="text" />
+                            <span asp-validation-for="ContactPerson" class="text-danger"></span>
+                        </label>
+                        <label class="field" style="grid-column:1 / -1">
+                            Capacity description (optional)
+                            <textarea asp-for="CapacityDescription"></textarea>
+                            <span asp-validation-for="CapacityDescription" class="text-danger"></span>
+                        </label>
+                    </div>
+
+                    <button class="btn btn-primary" type="submit" data-busy>Create account</button>
+                </div>
+            </form>
+
+            <p class="muted" style="margin-top:16px">Already have an account? <a href="/Account/Login">Sign in</a></p>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const typeSelect = document.getElementById('AccountType');
+        const providerBox = document.getElementById('provider-fields');
+        const recipientBox = document.getElementById('recipient-fields');
+
+        function syncType() {
+            providerBox.hidden = typeSelect.value !== 'Provider';
+            recipientBox.hidden = typeSelect.value !== 'Recipient';
+        }
+
+        typeSelect.addEventListener('change', syncType);
+        syncType();
+    </script>
+}
