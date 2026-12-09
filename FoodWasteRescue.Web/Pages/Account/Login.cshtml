@@ -1,0 +1,38 @@
+@page
+@model LoginModel
+@{
+    ViewData["Title"] = "Sign in";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Welcome back</h1>
+        <p>Sign in to manage listings, requests and pickups.</p>
+    </div>
+</div>
+
+<section class="card" style="max-width:440px">
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <div style="display:grid; gap:16px">
+            <label class="field">
+                Username or email
+                <input asp-for="Identifier" type="text" autocomplete="username" autofocus />
+                <span asp-validation-for="Identifier" class="text-danger"></span>
+            </label>
+
+            <label class="field">
+                Password
+                <input asp-for="Password" type="password" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </label>
+
+            <input type="hidden" asp-for="ReturnUrl" />
+
+            <button class="btn btn-primary" type="submit" data-busy>Sign in</button>
+        </div>
+    </form>
+
+    <p class="muted" style="margin-top:16px">New here? <a href="/Account/Register">Create an account</a></p>
+</section>

@@ -1,13 +1,7 @@
 
-/* =====================================================================
-   FoodWasteRescue — shared shell
-   One shell, three moods: the accent colour follows the signed-in role.
-   Provider = mango · Recipient = mint · Admin = iris
-   ===================================================================== */
-
 @view-transition { navigation: auto; }
 
-/* ---------- Tokens ---------- */
+
 :root {
   --font-display: "Bricolage Grotesque", system-ui, sans-serif;
   --font-body: "Instrument Sans", system-ui, sans-serif;
@@ -35,7 +29,7 @@
   --shadow-2: 0 24px 60px -16px rgb(8 20 16 / .35);
 }
 
-/* Role accents. --accent is for fills, --accent-text is safe on the page background. */
+
 [data-role="provider"] {
   --accent: #F5A524; --accent-ink: #2B1A00; --accent-text: #A15D00;
   --accent-soft: rgb(245 165 36 / .16); --accent-glow: rgb(245 165 36 / .38);
@@ -49,7 +43,7 @@
   --accent-soft: rgb(154 140 255 / .18); --accent-glow: rgb(154 140 255 / .42);
 }
 
-/* Dark theme */
+
 [data-theme="dark"] {
   --bg: #08130F; --surface: #0F1F1A; --surface-2: #142721; --ink: #E6F1EC; --muted: #8FA79D; --line: #1F352E;
   --side-bg: #050E0B;
@@ -59,7 +53,7 @@
 [data-theme="dark"][data-role="recipient"], [data-theme="dark"][data-role="guest"] { --accent-text: #4FE3BA; }
 [data-theme="dark"][data-role="admin"] { --accent-text: #B9AFFF; }
 
-/* ---------- Base ---------- */
+
 *, *::before, *::after { box-sizing: border-box; }
 html { color-scheme: light; -webkit-text-size-adjust: 100%; }
 html[data-theme="dark"] { color-scheme: dark; }
@@ -79,11 +73,11 @@ kbd { font: 600 11px var(--font-body); padding: 2px 6px; border-radius: 6px; bor
 .skip { position: absolute; left: -999px; top: 8px; padding: 10px 14px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .skip:focus { left: 8px; z-index: 200; }
 
-/* ---------- Shell ---------- */
+
 .shell { display: grid; grid-template-columns: var(--side-w) minmax(0, 1fr); min-height: 100vh; transition: grid-template-columns .4s var(--ease); }
 .stage { min-width: 0; display: flex; flex-direction: column; }
 
-/* ---------- Sidebar ---------- */
+
 .sidebar {
   position: sticky; top: 0; height: 100vh; isolation: isolate;
   display: flex; flex-direction: column; gap: 18px; padding: 18px 14px;
@@ -125,7 +119,7 @@ kbd { font: 600 11px var(--font-body); padding: 2px 6px; border-radius: 6px; bor
 .nav-indicator::before { content: ""; position: absolute; left: 0; top: 11px; bottom: 11px; width: 3px; border-radius: 3px; background: var(--accent); }
 .nav-indicator.ready { transition: transform .4s var(--ease), height .3s var(--ease), opacity .2s; }
 
-/* Daily rescue meter */
+
 .meter { margin-top: auto; display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 18px; background: rgb(255 255 255 / .05); border: 1px solid var(--side-line); }
 .ring { position: relative; flex: none; width: 64px; height: 64px; }
 .ring svg { width: 100%; height: 100%; stroke-width: 6; transform: rotate(-90deg); }
@@ -142,7 +136,7 @@ kbd { font: 600 11px var(--font-body); padding: 2px 6px; border-radius: 6px; bor
 .user-meta strong { font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; }
 .user-meta span { font-size: 12.5px; color: var(--side-muted); text-transform: capitalize; }
 
-/* ---------- Topbar ---------- */
+
 .topbar {
   position: sticky; top: 0; z-index: 30; height: var(--top-h);
   display: flex; align-items: center; gap: 12px; padding: 0 clamp(16px, 3vw, 32px);
@@ -173,7 +167,7 @@ html[data-side="collapsed"] .flip { transform: rotate(180deg); }
 
 .avatar { width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--accent); color: var(--accent-ink); font: 700 13px var(--font-display); cursor: pointer; box-shadow: 0 8px 18px -8px var(--accent-glow); }
 
-/* ---------- Dropdowns ---------- */
+
 .dropdown { position: relative; }
 .menu {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 350px; max-width: calc(100vw - 32px); padding: 8px;
@@ -197,14 +191,14 @@ html[data-side="collapsed"] .flip { transform: rotate(180deg); }
 .note span { display: block; font-size: 13px; color: var(--muted); }
 .note time { font-size: 12px; color: var(--muted); }
 
-/* ---------- Page ---------- */
+
 .page { width: 100%; max-width: 1280px; margin-inline: auto; padding: 10px clamp(16px, 3vw, 32px) 56px; flex: 1; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 14px 0 26px; }
 .page-head h1 { font-size: clamp(28px, 3.4vw, 40px); }
 .page-head p { margin-top: 6px; color: var(--muted); max-width: 56ch; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 18px clamp(16px, 3vw, 32px); border-top: 1px solid var(--line); color: var(--muted); font-size: 13px; }
 
-/* ---------- Components ---------- */
+
 .grid { display: grid; gap: 18px; }
 .cols-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 .split { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); margin-top: 18px; }
@@ -257,7 +251,7 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 
 .skeleton { color: transparent !important; border-radius: 8px; background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; }
 
-/* ---------- Toasts ---------- */
+
 .toasts { position: fixed; right: 20px; bottom: 20px; z-index: 120; display: grid; gap: 10px; width: min(360px, calc(100vw - 40px)); }
 .toast { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #0D2723; color: #fff; border-left: 4px solid var(--accent); box-shadow: var(--shadow-2); animation: toast-in .45s var(--ease); font-weight: 500; }
 .toast.error { border-left-color: var(--danger); }
@@ -265,7 +259,7 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .toast svg { flex: none; width: 20px; height: 20px; color: var(--accent); }
 .toast.error svg { color: #FF8CA0; }
 
-/* ---------- Command palette ---------- */
+
 .palette { width: min(580px, 92vw); margin: 12vh auto auto; padding: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); overflow: hidden; }
 .palette::backdrop { background: rgb(5 14 11 / .55); backdrop-filter: blur(5px); }
 .palette[open] { animation: pop .26s var(--ease); }
@@ -278,7 +272,7 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .palette-list li[aria-selected="true"] { background: var(--accent-soft); }
 .palette-list .empty { color: var(--muted); cursor: default; }
 
-/* ---------- Motion ---------- */
+
 @keyframes ring { from { stroke-dashoffset: 163.4; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes shimmer { to { background-position: -200% 0; } }
@@ -290,12 +284,12 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 @keyframes vt-in { from { opacity: 0; } }
 
 
-/* Page-to-page: sidebar and topbar stay put, only the content crossfades */
+
 ::view-transition-old(root) { animation: .16s ease both vt-out; }
 ::view-transition-new(root) { animation: .26s ease both vt-in; }
 ::view-transition-group(sidebar), ::view-transition-group(topbar) { animation-duration: 0s; }
 
-/* ---------- Responsive ---------- */
+
 @media (min-width: 960px) {
   [data-nav-open], .scrim { display: none; }
 
@@ -330,7 +324,7 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 
 [hidden] { display: none !important; }
 
-/* ---------- Extra: server-side validation + alerts ---------- */
+
 .validation-summary-errors ul { margin: 0 0 12px; padding-left: 18px; color: var(--danger); font-size: 13.5px; }
 .input-validation-error { border-color: var(--danger) !important; }
 .alert { padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); margin-bottom: 16px; }
@@ -338,3 +332,68 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .form-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
 .mt-3 { margin-top: 18px; }
 .sidebar-note { margin-top: auto; padding: 12px 14px; border-radius: 14px; background: rgb(255 255 255 / .05); border: 1px solid var(--side-line); font-size: 12.5px; color: var(--side-muted); }
+
+
+.auth-center {
+    display: grid;
+    place-items: center;
+    min-height: calc(100vh - 260px);
+}
+
+.auth-box {
+    width: 100%;
+    max-width: 440px;
+}
+
+.auth-box .page-head {
+    justify-content: center;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.auth-box .page-head p {
+    margin-inline: auto;
+}
+
+.password-wrap {
+    position: relative;
+}
+
+.password-wrap input {
+    padding-right: 48px !important;
+}
+
+.toggle-pass {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 46px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.toggle-pass:hover {
+    color: var(--ink);
+}
+
+.toggle-pass svg {
+    width: 20px;
+    height: 20px;
+}
+
+.toggle-pass .i-hide {
+    display: none;
+}
+
+.toggle-pass.is-showing .i-show {
+    display: none;
+}
+
+.toggle-pass.is-showing .i-hide {
+    display: block;
+}

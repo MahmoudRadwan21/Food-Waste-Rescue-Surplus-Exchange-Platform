@@ -1,11 +1,22 @@
 using FoodWasteRescue.Web.Data;
+using Microsoft.AspNetCore.Authentication.Cookies;
 var builder = WebApplication.CreateBuilder(args);
 
 
 builder.Services.AddRazorPages();
 builder.Services.AddSingleton<Database>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.LoginPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/Login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
 
 var app = builder.Build();
+
+AdminSeeder.Seed(app.Services.GetRequiredService<Database>());
 
 
 if (!app.Environment.IsDevelopment())
@@ -27,7 +38,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
