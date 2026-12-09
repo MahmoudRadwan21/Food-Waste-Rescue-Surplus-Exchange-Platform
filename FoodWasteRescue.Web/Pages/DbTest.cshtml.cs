@@ -1,3 +1,4 @@
+using FoodWasteRescue.Web.Data;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.Data.SqlClient;
 
@@ -5,26 +6,29 @@ namespace FoodWasteRescue.Web.Pages;
 
 public class DbTestModel : PageModel
 {
-    private readonly IConfiguration _config;
+    private readonly Database _db;
 
-    public DbTestModel(IConfiguration config)
+    public DbTestModel(Database db)
     {
-        _config = config;
+        _db = db;
     }
 
     public int TableCount { get; set; }
+    public int UserAccountColumns { get; set; }
+    public List<string> TableNames { get; set; } = new();
     public string? ErrorMessage { get; set; }
 
     public void OnGet()
     {
         try
         {
-            var connectionString = _config.GetConnectionString("DefaultConnection");
-            using var connection = new SqlConnection(connectionString);
-            connection.Open();
+            TableCount = _db.Scalar<int>("SELECT COUNT(*) FROM sys.tables");
 
-            using var command = new SqlCommand("SELECT COUNT(*) FROM sys.tables", connection);
-            TableCount = (int)command.ExecuteScalar()!;
+            TableNames = _db.Query("SELECT name FROM sys.tables ORDER BY name", r => r.GetString(0));
+
+            UserAccountColumns = _db.Scalar<int>(
+                "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID(@table)",
+                new SqlParameter("@table", "User_Account"));
         }
         catch (Exception ex)
         {

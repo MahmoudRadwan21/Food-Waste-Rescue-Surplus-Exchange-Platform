@@ -9,6 +9,13 @@
 @if (Model.ErrorMessage == null)
 {
     <p class="text-success">Connected. The database has @Model.TableCount tables.</p>
+    <p>User_Account has @Model.UserAccountColumns columns.</p>
+    <ul>
+        @foreach (var name in Model.TableNames)
+        {
+            <li>@name</li>
+        }
+    </ul>
 }
 else
 {
