@@ -1,0 +1,62 @@
+@page
+@model ProfileModel
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Your profile</h1>
+        <p>Your account details and contact information.</p>
+    </div>
+    <a class="btn btn-ghost" href="/Account/ChangePassword">Change password</a>
+</div>
+
+<div class="grid split">
+    <section class="card">
+        <div class="card-head"><h2>Contact information</h2></div>
+
+        <form method="post">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <div style="display:grid; gap:16px">
+                <label class="field">
+                    Email
+                    <input asp-for="Email" type="email" autocomplete="email" />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </label>
+
+                <label class="field">
+                    Phone
+                    <input asp-for="Phone" type="text" autocomplete="tel" />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </label>
+
+                <div>
+                    <button class="btn btn-primary" type="submit" data-busy>Save changes</button>
+                </div>
+            </div>
+        </form>
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2>Account</h2>
+            <span class="badge">@Model.Role</span>
+        </div>
+
+        <dl style="display:grid; grid-template-columns:auto 1fr; gap:12px 20px; margin:0">
+            <dt class="muted">Name</dt>
+            <dd style="margin:0"><strong>@Model.DisplayName</strong></dd>
+
+            <dt class="muted">Username</dt>
+            <dd style="margin:0">@Model.Username</dd>
+
+            <dt class="muted">Status</dt>
+            <dd style="margin:0"><span class="badge @(Model.Status == "Active" ? "ok" : "warn")">@Model.Status</span></dd>
+
+            <dt class="muted">Member since</dt>
+            <dd style="margin:0">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+        </dl>
+    </section>
+</div>
