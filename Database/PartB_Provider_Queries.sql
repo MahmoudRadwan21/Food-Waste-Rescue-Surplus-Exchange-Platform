@@ -38,3 +38,45 @@ BEGIN TRANSACTION;
 DELETE FROM Food_Category WHERE category_id = @id;
 ROLLBACK;
 GO
+
+-- =====================================================================
+-- Provider: Pickup Locations   (@provider_id = the logged-in provider's user_id)
+-- =====================================================================
+
+-- P-LOC-1: my locations with the number of listings using each one
+DECLARE @provider_id INT = 2;   -- example value
+SELECT l.location_id, l.location_name, l.street, l.area, l.city, l.access_notes,
+       COUNT(f.listing_id) AS listing_count
+FROM Pickup_Location l
+LEFT JOIN Food_Listing f ON f.location_id = l.location_id
+WHERE l.provider_id = @provider_id
+GROUP BY l.location_id, l.location_name, l.street, l.area, l.city, l.access_notes
+ORDER BY l.location_name;
+
+-- P-LOC-2: duplicate-name check for the same provider (on edit, exclude the row itself)
+SELECT COUNT(*) FROM Pickup_Location
+WHERE provider_id = @provider_id AND location_name = N'Main Kitchen' AND location_id <> 0;
+
+-- P-LOC-3: add a location
+BEGIN TRANSACTION;
+INSERT INTO Pickup_Location (location_name, street, area, city, access_notes, provider_id)
+VALUES (N'Test Location', N'1 Test Street', N'Test Area', N'Cairo', NULL, @provider_id);
+SELECT * FROM Pickup_Location WHERE provider_id = @provider_id;
+ROLLBACK;
+
+-- P-LOC-4: edit a location (only if it belongs to the provider)
+BEGIN TRANSACTION;
+UPDATE Pickup_Location
+SET location_name = N'Renamed', street = N'2 Test Street', area = N'Area', city = N'Giza', access_notes = N'Back door'
+WHERE location_id = 1 AND provider_id = @provider_id;
+ROLLBACK;
+
+-- P-LOC-5: can the location be deleted? (only if no listing uses it)
+SELECT COUNT(*) FROM Food_Listing f
+JOIN Pickup_Location l ON l.location_id = f.location_id
+WHERE f.location_id = 1 AND l.provider_id = @provider_id;
+
+-- P-LOC-6: delete a location (only if it belongs to the provider and is unused)
+BEGIN TRANSACTION;
+DELETE FROM Pickup_Location WHERE location_id = 1 AND provider_id = @provider_id;
+ROLLBACK;

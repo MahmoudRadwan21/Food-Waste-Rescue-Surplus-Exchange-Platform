@@ -1,0 +1,109 @@
+﻿@page
+@model LocationsModel
+@{
+    ViewData["Title"] = "Pickup locations";
+    var editing = Model.Id is not null;
+}
+<div class="page-head">
+    <div>
+        <h1>Pickup locations</h1>
+        <p>Add the places where recipients collect your food. You choose one of them when you create a listing.</p>
+    </div>
+</div>
+<div class="grid split">
+    <section class="card">
+        <div class="card-head"><h2>My locations</h2><span class="badge">@Model.Locations.Count</span></div>
+        @if (Model.Locations.Count == 0)
+        {
+            <p class="muted">You have no pickup locations yet. Add your first one.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Address</th>
+                            <th>Listings</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var l in Model.Locations)
+                        {
+                            <tr>
+                                <td style="overflow-wrap:anywhere"><strong>@l.Name</strong></td>
+                                <td class="muted" style="overflow-wrap:anywhere">
+                                    @l.Street, @l.Area, @l.City
+                                    @if (!string.IsNullOrEmpty(l.AccessNotes))
+                                    {
+                                        <br /><small>@l.AccessNotes</small>
+                                    }
+                                </td>
+                                <td>@l.ListingCount</td>
+                                <td>
+                                    <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center">
+                                        <a class="btn btn-ghost" style="height:34px; padding:0 12px" href="/Provider/Locations?editId=@l.Id">Edit</a>
+                                        @if (l.ListingCount == 0)
+                                        {
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@l.Id" style="margin:0"
+                                                  onsubmit="return confirm('Delete this location?');">
+                                                <button class="btn btn-ghost" style="height:34px; padding:0 12px" type="submit">Delete</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted" title="Used by your listings, so it cannot be deleted">In use</span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>@(editing ? "Edit location" : "Add a location")</h2></div>
+        <form method="post" asp-page-handler="Save">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <div style="display:grid; gap:16px">
+                <label class="field">
+                    Location name
+                    <input asp-for="LocationName" type="text" maxlength="100" autocomplete="off" />
+                    <span asp-validation-for="LocationName" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    Street
+                    <input asp-for="Street" type="text" maxlength="150" autocomplete="off" />
+                    <span asp-validation-for="Street" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    Area
+                    <input asp-for="Area" type="text" maxlength="80" autocomplete="off" />
+                    <span asp-validation-for="Area" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    City
+                    <input asp-for="City" type="text" maxlength="80" autocomplete="off" />
+                    <span asp-validation-for="City" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    Access notes (optional)
+                    <textarea asp-for="AccessNotes" maxlength="255"></textarea>
+                    <span asp-validation-for="AccessNotes" class="text-danger"></span>
+                </label>
+                <div style="display:flex; gap:10px; flex-wrap:wrap">
+                    <button class="btn btn-primary" type="submit" data-busy>@(editing ? "Save changes" : "Add location")</button>
+                    @if (editing)
+                    {
+                        <a class="btn btn-ghost" href="/Provider/Locations">Cancel</a>
+                    }
+                </div>
+            </div>
+        </form>
+    </section>
+</div>
