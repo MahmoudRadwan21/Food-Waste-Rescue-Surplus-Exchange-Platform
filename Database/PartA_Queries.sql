@@ -78,7 +78,7 @@ VALUES (SCOPE_IDENTITY(), @name, @number, @type, @contact, @extra);
 ROLLBACK;
 GO
 
-DECLARE @id INT = 2;
+DECLARE @id INT = 4;
 
 SELECT u.username, u.email, u.phone, u.account_status, u.created_at,
        COALESCE(a.full_name, p.business_name, r.organization_name) AS display_name
@@ -89,7 +89,7 @@ LEFT JOIN Recipient_Organization r ON r.user_id = u.user_id
 WHERE u.user_id = @id;
 GO
 
-DECLARE @id INT = 2;
+DECLARE @id INT = 4;
 DECLARE @email NVARCHAR(120) = 'provider1@foodwaste.local';
 DECLARE @phone VARCHAR(25) = '01012345678';
 
@@ -104,7 +104,7 @@ WHERE user_id = @id;
 ROLLBACK;
 GO
 
-DECLARE @id INT = 2;
+DECLARE @id INT = 4;
 DECLARE @hash VARCHAR(128) = '100000.c2FtcGxlU2FsdA==.c2FtcGxlSGFzaA==';
 
 SELECT password_hash FROM User_Account WHERE user_id = @id;
@@ -114,10 +114,10 @@ UPDATE User_Account SET password_hash = @hash WHERE user_id = @id;
 ROLLBACK;
 GO
 
-DECLARE @username NVARCHAR(50) = 'admin2';
-DECLARE @email NVARCHAR(120) = 'admin2@foodwaste.local';
+DECLARE @username NVARCHAR(50) = 'admin';
+DECLARE @email NVARCHAR(120) = 'admin@foodwaste.local';
 DECLARE @hash VARCHAR(128) = '100000.c2FtcGxlU2FsdA==.c2FtcGxlSGFzaA==';
-DECLARE @fullName NVARCHAR(100) = 'Second Administrator';
+DECLARE @fullName NVARCHAR(100) = 'System Administrator';
 
 IF NOT EXISTS (SELECT 1 FROM Administrator)
 BEGIN
@@ -150,4 +150,37 @@ BEGIN
 
     ROLLBACK;
 END
+GO
+DECLARE @hash VARCHAR(128) = '100000.c2FtcGxlU2FsdA==.c2FtcGxlSGFzaA==';
+
+IF NOT EXISTS (SELECT 1 FROM User_Account WHERE username = 'recipient1')
+BEGIN
+    SET XACT_ABORT ON;
+    BEGIN TRANSACTION;
+
+    INSERT INTO User_Account (username, email, password_hash, account_status, decision, decision_date, approved_by)
+    VALUES ('recipient1', 'recipient1@foodwaste.local', @hash, 'Active', 'Approved', SYSDATETIME(),
+            (SELECT TOP 1 user_id FROM Administrator ORDER BY user_id));
+
+    INSERT INTO Recipient_Organization (user_id, organization_name, registration_number, organization_type, contact_person, capacity_description)
+    VALUES (SCOPE_IDENTITY(), 'Demo Food Bank', 'DEMO-REG-001', 'Food Bank', 'Demo Contact', 'Demo recipient account for development');
+
+    ROLLBACK;
+END
+GO
+
+DECLARE @username NVARCHAR(50) = 'admin3';
+DECLARE @email NVARCHAR(120) = 'admin3@foodwaste.local';
+DECLARE @hash VARCHAR(128) = '100000.c2FtcGxlU2FsdA==.c2FtcGxlSGFzaA==';
+DECLARE @phone VARCHAR(25) = '01000000002';
+DECLARE @fullName NVARCHAR(100) = 'Third Administrator';
+DECLARE @creator INT = 1;
+
+SET XACT_ABORT ON;
+BEGIN TRANSACTION;
+INSERT INTO User_Account (username, email, password_hash, account_status, phone, decision, decision_date, approved_by)
+VALUES (@username, @email, @hash, 'Active', @phone, 'Approved', SYSDATETIME(), @creator);
+INSERT INTO Administrator (user_id, full_name, created_by)
+VALUES (SCOPE_IDENTITY(), @fullName, @creator);
+ROLLBACK;
 GO
