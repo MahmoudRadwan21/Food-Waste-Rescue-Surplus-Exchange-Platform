@@ -176,3 +176,33 @@ JOIN Listing_Food_Item i ON i.listing_id = f.listing_id
 WHERE f.listing_id = @id;
 
 ROLLBACK TRANSACTION;
+
+/* ============================================================
+   P-LST-6  Listing details: header, items and requests
+   Used by: Provider/Donations/Details
+   Three read-only queries. The page shows names, never ids.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @lid INT = (SELECT TOP 1 listing_id FROM Food_Listing WHERE provider_id = @pid ORDER BY listing_id);
+
+SELECT f.title, f.listing_status, f.pickup_window_start, f.pickup_window_end, f.expiry_date,
+       f.storage_conditions, l.location_name, l.street, l.area, l.city, a.full_name AS removed_by
+FROM Food_Listing f
+JOIN Pickup_Location l ON l.location_id = f.location_id
+LEFT JOIN Administrator a ON a.user_id = f.removed_by
+WHERE f.listing_id = @lid AND f.provider_id = @pid;
+
+SELECT i.item_no, i.item_name, i.quantity, i.unit, c.category_name, i.allergen_notes
+FROM Listing_Food_Item i
+JOIN Food_Category c ON c.category_id = i.category_id
+WHERE i.listing_id = @lid
+ORDER BY i.item_no;
+
+SELECT o.organization_name, o.contact_person, r.request_status, r.request_date, r.message,
+       sc.scheduled_time, sc.collection_status
+FROM Collection_Request r
+JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+LEFT JOIN Scheduled_Collection sc ON sc.request_id = r.request_id
+WHERE r.listing_id = @lid
+ORDER BY CASE r.request_status WHEN 'Pending' THEN 0 WHEN 'Accepted' THEN 1 ELSE 2 END,
+         r.request_date DESC;

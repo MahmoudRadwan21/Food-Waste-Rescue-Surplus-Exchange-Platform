@@ -1,0 +1,237 @@
+@page
+@model DetailsModel
+@{
+    var l = Model.Listing;
+    ViewData["Title"] = l.Title;
+    string BadgeClass(string s) => s switch
+    {
+        "Available" => "badge ok",
+        "Reserved" => "badge warn",
+        "Expired" or "Removed" => "badge danger",
+        _ => "badge"
+    };
+    string RequestBadge(string s) => s switch
+    {
+        "Accepted" => "badge ok",
+        "Pending" => "badge warn",
+        _ => "badge"
+    };
+    var steps = new[]
+    {
+        (Label: "Pickup opens", At: l.Start),
+        (Label: "Pickup closes", At: l.End),
+        (Label: "Food expires", At: l.Expiry)
+    };
+}
+<div class="page-head">
+    <div>
+        <h1 class="dt-title">@l.Title</h1>
+        <div class="dt-meta">
+            <span class="@BadgeClass(l.Status)">@l.Status</span>
+            @if (l.PastExpiry)
+            {
+                <span class="badge warn">Past expiry</span>
+            }
+            <span class="muted">Added @DetailsModel.Stamp(l.Created, l.Now)</span>
+        </div>
+    </div>
+    <div class="dt-actions">
+        @if (Model.CanEdit)
+        {
+            <a class="btn btn-primary" href="/Provider/Donations/Edit?id=@Model.Id">Edit</a>
+        }
+        else
+        {
+            <button class="btn btn-ghost" type="button" disabled>Edit</button>
+        }
+        @if (Model.CanDelete)
+        {
+            <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id"
+                  onsubmit="return confirm('Delete this listing and its items?');">
+                <button class="btn btn-danger" type="submit">Delete</button>
+            </form>
+        }
+        else
+        {
+            <button class="btn btn-ghost" type="button" disabled>Delete</button>
+        }
+    </div>
+</div>
+@if (Model.EditBlockedReason is not null || Model.DeleteBlockedReason is not null)
+{
+    <div class="dt-why">
+        @if (Model.EditBlockedReason is not null)
+        {
+            <p>Edit is off. @Model.EditBlockedReason</p>
+        }
+        @if (Model.DeleteBlockedReason is not null)
+        {
+            <p>Delete is off. @Model.DeleteBlockedReason</p>
+        }
+    </div>
+}
+<div class="stack">
+    @if (l.Status == "Removed")
+    {
+        <section class="card">
+            <h2 class="dt-h">Removed by an admin</h2>
+            <dl class="dt-list">
+                <dt>Removed by</dt>
+                <dd>@(l.RemovedBy ?? "An administrator")</dd>
+                <dt>Date</dt>
+                <dd>@(l.RemovalDate is null ? "Not recorded" : DetailsModel.Stamp(l.RemovalDate.Value, l.Now))</dd>
+                <dt>Reason</dt>
+                <dd>@(l.RemovalReason ?? "No reason recorded")</dd>
+            </dl>
+        </section>
+    }
+    <section class="card">
+        <h2 class="dt-h">Schedule</h2>
+        <ol class="dt-steps">
+            @foreach (var step in steps)
+            {
+                <li class="dt-step @(step.At <= l.Now ? "is-past" : "")">
+                    <span class="dt-step-label">@step.Label</span>
+                    <span class="dt-step-when">@DetailsModel.Stamp(step.At, l.Now)</span>
+                    <span class="dt-step-rel">@DetailsModel.Relative(step.At, l.Now)</span>
+                </li>
+            }
+        </ol>
+    </section>
+    <section class="card">
+        <h2 class="dt-h">Details</h2>
+        <dl class="dt-list">
+            <dt>Pickup location</dt>
+            <dd>
+                <strong>@l.LocationName</strong>
+                <span class="dt-sub">@l.Street, @l.Area, @l.City</span>
+            </dd>
+            @if (!string.IsNullOrWhiteSpace(l.AccessNotes))
+            {
+                <dt>Access notes</dt>
+                <dd>@l.AccessNotes</dd>
+            }
+            <dt>Storage</dt>
+            <dd>@(l.Storage ?? "Not specified")</dd>
+            <dt>Description</dt>
+            <dd>
+                @if (string.IsNullOrWhiteSpace(l.Description))
+                {
+                    <span class="muted">No description</span>
+                }
+                else
+                {
+                    @l.Description
+                }
+            </dd>
+        </dl>
+    </section>
+    <section class="card">
+        <h2 class="dt-h">Items <span class="dt-count">@Model.Items.Count</span></h2>
+        @if (Model.Items.Count == 0)
+        {
+            <p class="muted">This listing has no items.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Quantity</th>
+                            <th>Category</th>
+                            <th>Allergen notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model.Items)
+                        {
+                            <tr>
+                                <td class="cell-main wrap-anywhere"><strong>@item.Name</strong></td>
+                                <td class="nowrap" data-label="Quantity">@DetailsModel.Qty(item.Quantity) @item.Unit</td>
+                                <td data-label="Category">@item.Category</td>
+                                <td class="wrap-anywhere" data-label="Allergen notes">
+                                    @if (string.IsNullOrWhiteSpace(item.Allergens))
+                                    {
+                                        <span class="muted">None noted</span>
+                                    }
+                                    else
+                                    {
+                                        @item.Allergens
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <h2 class="dt-h">
+            Requests <span class="dt-count">@Model.Requests.Count</span>
+            @if (Model.PendingCount > 0)
+            {
+                <span class="badge warn">@Model.PendingCount pending</span>
+            }
+        </h2>
+        @if (Model.Requests.Count == 0)
+        {
+            <p class="muted">No one has requested this listing yet.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>Status</th>
+                            <th>Requested</th>
+                            <th>Message</th>
+                            <th>Collection</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var req in Model.Requests)
+                        {
+                            <tr>
+                                <td class="cell-main wrap-anywhere">
+                                    <strong>@req.Recipient</strong>
+                                    @if (!string.IsNullOrWhiteSpace(req.Contact))
+                                    {
+                                        <span class="sub">@req.Contact</span>
+                                    }
+                                </td>
+                                <td data-label="Status"><span class="@RequestBadge(req.Status)">@req.Status</span></td>
+                                <td class="muted nowrap" data-label="Requested">@DetailsModel.Stamp(req.Requested, l.Now)</td>
+                                <td class="wrap-anywhere" data-label="Message">
+                                    @if (string.IsNullOrWhiteSpace(req.Message))
+                                    {
+                                        <span class="muted">No message</span>
+                                    }
+                                    else
+                                    {
+                                        @req.Message
+                                    }
+                                </td>
+                                <td data-label="Collection">
+                                    @if (req.Scheduled is null)
+                                    {
+                                        <span class="muted">Not scheduled</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="nowrap">@DetailsModel.Stamp(req.Scheduled.Value, l.Now)</span>
+                                        <span class="sub">@req.CollectionStatus</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
