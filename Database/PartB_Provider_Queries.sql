@@ -206,3 +206,41 @@ LEFT JOIN Scheduled_Collection sc ON sc.request_id = r.request_id
 WHERE r.listing_id = @lid
 ORDER BY CASE r.request_status WHEN 'Pending' THEN 0 WHEN 'Accepted' THEN 1 ELSE 2 END,
          r.request_date DESC;
+
+/* ============================================================
+   P-DSH-1  Provider dashboard: counts, waiting requests, expiring listings
+   Used by: Provider dashboard (/Provider)
+   Three read-only queries. Active means Available and not past its expiry.
+   Completed collections are counted by the month of the scheduled time.
+   ============================================================ */
+DECLARE @pid INT = 2;
+
+SELECT
+    (SELECT COUNT(*) FROM Food_Listing
+     WHERE provider_id = @pid AND listing_status = 'Available' AND expiry_date >= SYSDATETIME()) AS active_listings,
+    (SELECT COUNT(*)
+     FROM Scheduled_Collection sc
+     JOIN Collection_Request r ON r.request_id = sc.request_id
+     JOIN Food_Listing f ON f.listing_id = r.listing_id
+     WHERE f.provider_id = @pid
+       AND sc.collection_status = 'Completed'
+       AND sc.scheduled_time >= DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1)
+       AND sc.scheduled_time < DATEADD(MONTH, 1, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1))) AS completed_this_month;
+
+SELECT TOP 6 o.organization_name, f.title, r.request_date, r.message, COUNT(*) OVER () AS total_waiting
+FROM Collection_Request r
+JOIN Food_Listing f ON f.listing_id = r.listing_id
+JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+WHERE f.provider_id = @pid AND r.request_status = 'Pending'
+ORDER BY r.request_date, r.request_id;
+
+SELECT TOP 6 f.title, f.expiry_date,
+       (SELECT COUNT(*) FROM Collection_Request r
+        WHERE r.listing_id = f.listing_id AND r.request_status = 'Pending') AS pending_requests,
+       COUNT(*) OVER () AS total_expiring
+FROM Food_Listing f
+WHERE f.provider_id = @pid
+  AND f.listing_status = 'Available'
+  AND f.expiry_date >= SYSDATETIME()
+  AND f.expiry_date < DATEADD(HOUR, 24, SYSDATETIME())
+ORDER BY f.expiry_date, f.listing_id;

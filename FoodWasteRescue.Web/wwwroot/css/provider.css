@@ -658,3 +658,33 @@
   .pv .dt-list { grid-template-columns: 1fr; gap: 2px; }
   .pv .dt-list dd { margin-bottom: 10px; }
 }
+
+.pv .db-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.pv .db-list { list-style: none; margin: 0; padding: 0; }
+.pv .db-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.pv .db-row:first-child { padding-top: 0; border-top: 0; }
+.pv .db-row:last-child { padding-bottom: 0; }
+.pv .db-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 14rem; }
+.pv .db-main strong, .pv .db-main a { overflow-wrap: anywhere; }
+.pv .db-main a { color: var(--ink); font-weight: 600; text-decoration: none; }
+.pv .db-main a:hover { text-decoration: underline; }
+.pv .db-meta a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pv .db-meta a:hover { text-decoration-thickness: 2px; }
+.pv .db-side { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.pv .db-meta { color: var(--muted); font-size: .9rem; }
+.pv .db-msg { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; color: var(--muted); font-size: .9rem; }
+.pv .db-more { margin: 12px 0 0; color: var(--muted); font-size: .9rem; }
+.pv .db-empty { margin: 0; color: var(--muted); }
+.pv .db-nums { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.pv .db-num { padding: 0 24px; border-left: 1px solid var(--line); }
+.pv .db-num:first-child { padding-left: 0; border-left: 0; }
+.pv .db-num dt { color: var(--muted); font-size: .9rem; }
+.pv .db-num dd { margin: 4px 0 0; font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; line-height: 1.1; }
+@media (max-width: 900px) {
+  .pv .db-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .pv .db-nums { grid-template-columns: 1fr; gap: 16px; }
+  .pv .db-num { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
+  .pv .db-num:first-child { padding-top: 0; border-top: 0; }
+}
