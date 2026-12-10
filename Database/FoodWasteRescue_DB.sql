@@ -240,3 +240,7 @@ CREATE TABLE User_Complaint (
 GO
 
 GO
+
+SELECT u.user_id, u.username, u.email, u.account_status, LEN(u.password_hash) AS hash_length, a.full_name
+FROM User_Account u
+JOIN Administrator a ON a.user_id = u.user_id;
