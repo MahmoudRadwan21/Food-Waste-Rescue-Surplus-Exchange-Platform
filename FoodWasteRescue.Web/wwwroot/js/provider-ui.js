@@ -1,7 +1,6 @@
 (function () {
   'use strict';
 
-  if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
   const MAX_HEIGHT = 288;
   const MIN_ROOM = 160;
@@ -280,7 +279,12 @@
   document.addEventListener('pointerdown', event => {
     if (current && !current.wrapper.contains(event.target)) current.close();
   });
-  window.addEventListener('resize', () => { if (current) current.close(); });
+  let lastWidth = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    if (current) current.close();
+  });
 
   function boot() {
     scan(document.body);
