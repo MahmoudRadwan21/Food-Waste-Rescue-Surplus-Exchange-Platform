@@ -1,4 +1,4 @@
-﻿@using System.Globalization
+@using System.Globalization
 @model ItemRowModel
 @{
     var idx = Model.Index;
@@ -11,27 +11,33 @@
         <strong data-item-title>Item</strong>
         <button type="button" class="btn btn-danger btn-sm" data-remove-item>Remove</button>
     </div>
-    <label class="field">
+    <label class="field item-name">
         Item name
         <input type="text" name="Items[@idx].ItemName" value="@item.ItemName" maxlength="120" autocomplete="off" />
         <span class="text-danger">@Err("ItemName")</span>
     </label>
-    <label class="field">
-        Quantity
-        <input type="number" name="Items[@idx].Quantity" value="@(item.Quantity?.ToString(CultureInfo.InvariantCulture))" min="0.01" step="0.01" />
-        <span class="text-danger">@Err("Quantity")</span>
-    </label>
-    <label class="field">
-        Unit
-        <select name="Items[@idx].Unit">
-            <option value="">Choose</option>
-            @foreach (var u in Model.Units)
-            {
-                <option value="@u" selected="@(item.Unit == u)">@u</option>
-            }
-        </select>
-        <span class="text-danger">@Err("Unit")</span>
-    </label>
+    <div class="qty-pair">
+        <label class="field">
+            Quantity
+            <span class="qty-box" data-qty>
+                <input class="qty-input" type="text" inputmode="decimal" autocomplete="off" aria-label="Quantity" name="Items[@idx].Quantity" value="@(item.Quantity?.ToString("0.##", CultureInfo.InvariantCulture))" />
+                <button type="button" class="qty-btn qty-minus" data-qty-step="-1" tabindex="-1" aria-label="Decrease quantity"></button>
+                <button type="button" class="qty-btn qty-plus" data-qty-step="1" tabindex="-1" aria-label="Increase quantity"></button>
+            </span>
+            <span class="text-danger">@Err("Quantity")</span>
+        </label>
+        <label class="field">
+            Unit
+            <select name="Items[@idx].Unit" aria-label="Unit">
+                <option value="">Choose</option>
+                @foreach (var u in Model.Units)
+                {
+                    <option value="@u" selected="@(item.Unit == u)">@u</option>
+                }
+            </select>
+            <span class="text-danger">@Err("Unit")</span>
+        </label>
+    </div>
     <label class="field">
         Category
         <select name="Items[@idx].CategoryId">

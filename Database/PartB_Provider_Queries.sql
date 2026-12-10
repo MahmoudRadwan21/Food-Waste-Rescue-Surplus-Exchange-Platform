@@ -148,3 +148,31 @@ WHERE f.listing_id = @id
 ORDER BY i.item_no;
 
 ROLLBACK TRANSACTION;
+
+/* ============================================================
+   P-LST-5  Edit a listing and replace its items (one transaction)
+   Used by: Provider/Donations/Edit
+   The UPDATE only touches a listing that belongs to the provider
+   and is still Available. The page COMMITs. Here we ROLLBACK.
+   ============================================================ */
+BEGIN TRANSACTION;
+
+DECLARE @pid INT = 2;
+DECLARE @id INT = (SELECT TOP 1 listing_id FROM Food_Listing
+                   WHERE provider_id = @pid AND listing_status = 'Available' ORDER BY listing_id);
+
+UPDATE Food_Listing
+SET title = title + ' (edited)', storage_conditions = 'Frozen'
+WHERE listing_id = @id AND provider_id = @pid AND listing_status = 'Available';
+
+DELETE FROM Listing_Food_Item WHERE listing_id = @id;
+
+INSERT INTO Listing_Food_Item (listing_id, item_no, item_name, quantity, unit, allergen_notes, category_id)
+VALUES (@id, 1, 'Replacement item', 3, 'box', NULL, (SELECT category_id FROM Food_Category WHERE category_name = 'Other'));
+
+SELECT f.listing_id, f.title, f.storage_conditions, i.item_no, i.item_name, i.quantity, i.unit
+FROM Food_Listing f
+JOIN Listing_Food_Item i ON i.listing_id = f.listing_id
+WHERE f.listing_id = @id;
+
+ROLLBACK TRANSACTION;
