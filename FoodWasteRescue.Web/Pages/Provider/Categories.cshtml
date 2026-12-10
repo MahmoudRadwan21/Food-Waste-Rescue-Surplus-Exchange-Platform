@@ -42,7 +42,7 @@
                                         @if (c.ItemCount == 0)
                                         {
                                             <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"
-                                                  onsubmit="return confirm('Delete this category?');">
+                                                  data-confirm-title="Delete this category?" data-confirm-name="@c.Name" data-confirm-text="will be deleted. This cannot be undone." data-confirm-button="Delete category">
                                                 <button class="btn btn-danger btn-sm" type="submit">Delete</button>
                                             </form>
                                         }

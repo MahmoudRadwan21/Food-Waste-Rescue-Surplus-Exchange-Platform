@@ -48,7 +48,7 @@
                                         @if (l.ListingCount == 0)
                                         {
                                             <form method="post" asp-page-handler="Delete" asp-route-id="@l.Id"
-                                                  onsubmit="return confirm('Delete this location?');">
+                                                  data-confirm-title="Delete this location?" data-confirm-name="@l.Name" data-confirm-text="will be deleted. This cannot be undone." data-confirm-button="Delete location">
                                                 <button class="btn btn-danger btn-sm" type="submit">Delete</button>
                                             </form>
                                         }

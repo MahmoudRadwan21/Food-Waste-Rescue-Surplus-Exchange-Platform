@@ -47,7 +47,7 @@
         @if (Model.CanDelete)
         {
             <form method="post" asp-page-handler="Delete" asp-route-id="@Model.Id"
-                  onsubmit="return confirm('Delete this listing and its items?');">
+                  data-confirm-title="Delete this listing?" data-confirm-name="@l.Title" data-confirm-text="and its items will be deleted. This cannot be undone." data-confirm-button="Delete listing">
                 <button class="btn btn-danger" type="submit">Delete</button>
             </form>
         }

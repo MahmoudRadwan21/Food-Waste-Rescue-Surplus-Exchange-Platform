@@ -688,3 +688,15 @@
   .pv .db-num { padding: 16px 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .pv .db-num:first-child { padding-top: 0; border-top: 0; }
 }
+
+.pv .confirm { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }
+.pv .confirm::backdrop { background: rgb(5 14 11 / .55); }
+.pv .confirm[open] { animation: pop .26s var(--ease); }
+.pv .confirm-body { padding: 26px; }
+.pv .confirm h2 { margin: 0 0 8px; font-family: var(--font-display); font-size: 1.3rem; line-height: 1.25; }
+.pv .confirm p { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
+.pv .confirm p strong { color: var(--ink); font-weight: 600; }
+.pv .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.pv .btn.btn-danger.confirm-ok { background: #B3243F; border-color: #B3243F; color: #fff; }
+.pv .btn.btn-danger.confirm-ok:hover { background: #8F1B31; border-color: #8F1B31; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .pv .confirm[open] { animation: none; } }
