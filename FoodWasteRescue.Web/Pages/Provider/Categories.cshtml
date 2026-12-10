@@ -33,17 +33,17 @@
                         @foreach (var c in Model.Categories)
                         {
                             <tr>
-                                <td style="overflow-wrap:anywhere"><strong>@c.Name</strong></td>
-                                <td class="muted" style="overflow-wrap:anywhere">@c.Description</td>
-                                <td>@c.ItemCount</td>
-                                <td>
-                                    <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center">
-                                        <a class="btn btn-ghost" style="height:34px; padding:0 12px" href="/Provider/Categories?editId=@c.Id">Edit</a>
+                                <td class="cell-main wrap-anywhere"><strong>@c.Name</strong></td>
+                                <td class="muted wrap-anywhere" data-label="Description">@(string.IsNullOrEmpty(c.Description) ? "No description" : c.Description)</td>
+                                <td data-label="Items">@c.ItemCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-ghost btn-sm" href="/Provider/Categories?editId=@c.Id">Edit</a>
                                         @if (c.ItemCount == 0)
                                         {
-                                            <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" style="margin:0"
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"
                                                   onsubmit="return confirm('Delete this category?');">
-                                                <button class="btn btn-ghost" style="height:34px; padding:0 12px" type="submit">Delete</button>
+                                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
                                             </form>
                                         }
                                         else
@@ -64,7 +64,7 @@
         <form method="post" asp-page-handler="Save">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
             <input type="hidden" asp-for="Id" />
-            <div style="display:grid; gap:16px">
+            <div class="stack">
                 <label class="field">
                     Category name
                     <input asp-for="Name" type="text" autocomplete="off" />
@@ -75,7 +75,7 @@
                     <textarea asp-for="Description"></textarea>
                     <span asp-validation-for="Description" class="text-danger"></span>
                 </label>
-                <div style="display:flex; gap:10px; flex-wrap:wrap">
+                <div class="form-actions">
                     <button class="btn btn-primary" type="submit" data-busy>@(editing ? "Save changes" : "Add category")</button>
                     @if (editing)
                     {

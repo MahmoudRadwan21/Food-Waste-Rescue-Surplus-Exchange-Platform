@@ -80,3 +80,38 @@ WHERE f.location_id = 1 AND l.provider_id = @provider_id;
 BEGIN TRANSACTION;
 DELETE FROM Pickup_Location WHERE location_id = 1 AND provider_id = @provider_id;
 ROLLBACK;
+
+-- =====================================================================
+-- Provider: My listings   (@provider_id = the logged-in provider's user_id)
+-- =====================================================================
+
+-- P-LST-1: my listings (optional status filter), with location NAME and counts
+DECLARE @provider_id INT = 2;        -- example value
+DECLARE @status VARCHAR(10) = NULL;  -- NULL = all statuses
+SELECT f.listing_id, f.title, l.location_name, f.listing_status,
+       f.pickup_window_start, f.pickup_window_end, f.expiry_date,
+       (SELECT COUNT(*) FROM Listing_Food_Item i WHERE i.listing_id = f.listing_id) AS item_count,
+       (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id) AS request_count,
+       (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id AND r.request_status = 'Pending') AS pending_count,
+       CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 1 ELSE 0 END AS past_expiry
+FROM Food_Listing f
+JOIN Pickup_Location l ON l.location_id = f.location_id
+WHERE f.provider_id = @provider_id
+  AND (@status IS NULL OR f.listing_status = @status)
+ORDER BY f.created_at DESC;
+
+-- P-LST-2: number of my listings per status (filter badges)
+SELECT listing_status, COUNT(*) AS listing_count
+FROM Food_Listing
+WHERE provider_id = @provider_id
+GROUP BY listing_status;
+
+-- P-LST-3: delete my listing (only if it has no requests and was not removed by an admin; items cascade)
+BEGIN TRANSACTION;
+DELETE f
+FROM Food_Listing f
+WHERE f.listing_id = 1
+  AND f.provider_id = @provider_id
+  AND f.listing_status <> 'Removed'
+  AND NOT EXISTS (SELECT 1 FROM Collection_Request r WHERE r.listing_id = f.listing_id);
+ROLLBACK;

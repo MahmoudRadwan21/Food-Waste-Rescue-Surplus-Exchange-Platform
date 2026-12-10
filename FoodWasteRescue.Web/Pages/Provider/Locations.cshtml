@@ -33,23 +33,23 @@
                         @foreach (var l in Model.Locations)
                         {
                             <tr>
-                                <td style="overflow-wrap:anywhere"><strong>@l.Name</strong></td>
-                                <td class="muted" style="overflow-wrap:anywhere">
+                                <td class="cell-main wrap-anywhere"><strong>@l.Name</strong></td>
+                                <td class="muted wrap-anywhere" data-label="Address">
                                     @l.Street, @l.Area, @l.City
                                     @if (!string.IsNullOrEmpty(l.AccessNotes))
                                     {
-                                        <br /><small>@l.AccessNotes</small>
+                                        <span class="sub">@l.AccessNotes</span>
                                     }
                                 </td>
-                                <td>@l.ListingCount</td>
-                                <td>
-                                    <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center">
-                                        <a class="btn btn-ghost" style="height:34px; padding:0 12px" href="/Provider/Locations?editId=@l.Id">Edit</a>
+                                <td data-label="Listings">@l.ListingCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-ghost btn-sm" href="/Provider/Locations?editId=@l.Id">Edit</a>
                                         @if (l.ListingCount == 0)
                                         {
-                                            <form method="post" asp-page-handler="Delete" asp-route-id="@l.Id" style="margin:0"
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@l.Id"
                                                   onsubmit="return confirm('Delete this location?');">
-                                                <button class="btn btn-ghost" style="height:34px; padding:0 12px" type="submit">Delete</button>
+                                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
                                             </form>
                                         }
                                         else
@@ -70,7 +70,7 @@
         <form method="post" asp-page-handler="Save">
             <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
             <input type="hidden" asp-for="Id" />
-            <div style="display:grid; gap:16px">
+            <div class="stack">
                 <label class="field">
                     Location name
                     <input asp-for="LocationName" type="text" maxlength="100" autocomplete="off" />
@@ -96,7 +96,7 @@
                     <textarea asp-for="AccessNotes" maxlength="255"></textarea>
                     <span asp-validation-for="AccessNotes" class="text-danger"></span>
                 </label>
-                <div style="display:flex; gap:10px; flex-wrap:wrap">
+                <div class="form-actions">
                     <button class="btn btn-primary" type="submit" data-busy>@(editing ? "Save changes" : "Add location")</button>
                     @if (editing)
                     {
