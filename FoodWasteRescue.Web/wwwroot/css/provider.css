@@ -626,3 +626,10 @@
 .pv .cal-col .cal-opt.is-selected:hover { background: transparent; color: inherit; font-weight: 500; }
 .pv .cal-col .cal-opt.is-center,
 .pv .cal-col .cal-opt.is-center:hover { background: transparent; color: var(--accent-ink); font-weight: 700; }
+
+.pv .cal-opt:disabled:not(.is-selected) {
+  color: var(--muted);
+  color: color-mix(in srgb, var(--ink) 30%, transparent);
+  cursor: not-allowed;
+}
+.pv .cal-opt:disabled:not(.is-selected):hover { background: transparent; }

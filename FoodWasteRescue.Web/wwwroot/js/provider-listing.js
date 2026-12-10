@@ -387,9 +387,10 @@
     });
 
     const todayKey = toValue(dayOf(nowMs())).slice(0, 10);
-    const initialStart = read().start;
-    [endEl, expiryEl].forEach(input => { input.dataset.minDay = todayKey; });
-    if (initialStart === null || initialStart >= nowMs()) startEl.dataset.minDay = todayKey;
+    [startEl, endEl, expiryEl].forEach(input => {
+      input.dataset.minDay = todayKey;
+      input.dataset.minNow = '1';
+    });
 
     if (!startEl.value && !endEl.value && !expiryEl.value) apply(model());
     else render();

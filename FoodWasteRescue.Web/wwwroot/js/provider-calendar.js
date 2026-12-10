@@ -97,6 +97,7 @@
     const format = ms => new Date(ms).toISOString().slice(0, withTime ? 16 : 10);
     const cur = () => parse(input.value);
     const limits = () => ({ lo: bound(input.dataset.minDay), hi: bound(input.dataset.maxDay) });
+    const floorMs = () => (input.dataset.minNow ? Math.ceil((Date.now() - new Date().getTimezoneOffset() * MIN) / MIN) * MIN : null);
 
     function describe(ms) {
       const d = new Date(ms);
@@ -268,6 +269,21 @@
         readHour.textContent = hour === null ? '--' : String(hour % 12 || 12);
         readMinute.textContent = mod === null ? '--' : pad(mod % 60);
         summary.textContent = c === null ? 'No date picked' : describe(c);
+        const floor = floorMs();
+        const onFloorDay = floor !== null && (c === null ? t : dayOf(c)) === dayOf(floor);
+        const floorHour = onFloorDay ? Math.floor(minuteOfDay(floor) / 60) : -1;
+        const floorMinute = onFloorDay ? minuteOfDay(floor) % 60 : -1;
+        const pm = hour !== null && hour >= 12;
+        hourBtns.forEach(button => { button.disabled = onFloorDay && (Number(button.dataset.v) % 12) + (pm ? 12 : 0) < floorHour; });
+        minuteBtns.forEach(button => { button.disabled = onFloorDay && hour === floorHour && Number(button.dataset.v) < floorMinute; });
+        periodBtns.forEach(button => { button.disabled = onFloorDay && button.dataset.v === 'AM' && floorHour >= 12; });
+        [hourBtns, minuteBtns, periodBtns].forEach(buttons => {
+          const stop = buttons.find(button => button.tabIndex === 0);
+          if (!stop || !stop.disabled) return;
+          stop.tabIndex = -1;
+          const free = buttons.find(button => !button.disabled);
+          if (free) free.tabIndex = 0;
+        });
       }
     }
 
@@ -320,6 +336,7 @@
         if (button.dataset.v === partValue(part)) return;
         markActive(part);
         setTime(part, button.dataset.v);
+        if (button.dataset.v !== partValue(part)) centerTime(true);
       });
     }
 
@@ -388,7 +405,8 @@
     }
 
     function commit(ms) {
-      const value = format(ms);
+      const floor = floorMs();
+      const value = format(floor !== null && ms < floor ? floor : ms);
       if (input.value === value) return;
       input.value = value;
       input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -503,6 +521,7 @@
         if (to === undefined) return;
         event.preventDefault();
         const target = list[Math.max(0, Math.min(list.length - 1, to))];
+        if (target.disabled) return;
         target.focus({ preventScroll: true });
         markActive(target.dataset.part);
         setTime(target.dataset.part, target.dataset.v);
