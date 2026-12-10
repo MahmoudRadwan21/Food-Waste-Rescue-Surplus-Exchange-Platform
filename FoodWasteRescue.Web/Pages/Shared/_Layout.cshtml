@@ -1,5 +1,4 @@
 @using FoodWasteRescue.Web.Data
-@inject IWebHostEnvironment Env
 @{
     string role = "guest";
     string name = "Guest";
@@ -10,16 +9,6 @@
              : User.IsInRole("Provider") ? "provider"
              : "recipient";
         name = User.Identity!.Name ?? "User";
-    }
-    else if (Env.IsDevelopment())
-    {
-        var wanted = Context.Request.Query["role"].ToString();
-        if (string.IsNullOrEmpty(wanted)) wanted = Context.Request.Cookies["dev_role"] ?? "";
-        if (wanted is "admin" or "provider" or "recipient")
-        {
-            role = wanted;
-            name = "Preview " + wanted;
-        }
     }
 
     var roleLabel = role switch
@@ -73,17 +62,6 @@
                 default: <partial name="_NavPublic" /> break;
             }
         </nav>
-
-        @if (Env.IsDevelopment())
-        {
-            <div class="sidebar-note">
-                Dev preview:
-                <a href="/?role=admin">admin</a> ·
-                <a href="/?role=provider">provider</a> ·
-                <a href="/?role=recipient">recipient</a> ·
-                <a href="/?role=guest">guest</a>
-            </div>
-        }
 
         @if (role != "guest")
         {

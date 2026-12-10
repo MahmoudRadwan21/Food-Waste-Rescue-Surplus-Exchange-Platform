@@ -2,6 +2,10 @@
 @model IndexModel
 @{
     ViewData["Title"] = "Home";
+    var dashboard = User.IsInRole("Administrator") ? "/Admin"
+                  : User.IsInRole("Provider") ? "/Provider"
+                  : User.IsInRole("Recipient") ? "/Recipient"
+                  : null;
 }
 
 <div class="page-head">
@@ -10,38 +14,37 @@
         <p>Providers publish surplus food, recipient organizations request it, and administrators keep the platform trustworthy.</p>
     </div>
     <div style="display:flex; gap:10px; flex-wrap:wrap">
-        <button class="btn btn-ghost" type="button" onclick="fwr.toast('This is a success toast')">Success toast</button>
-        <button class="btn btn-primary" type="button" onclick="fwr.toast('This is an error toast', 'error')">Error toast</button>
+        @if (dashboard is not null)
+        {
+            <a class="btn btn-primary" href="@dashboard">Go to my dashboard</a>
+        }
+        else
+        {
+            <a class="btn btn-ghost" href="/Account/Login">Sign in</a>
+            <a class="btn btn-primary" href="/Account/Register">Create an account</a>
+        }
     </div>
 </div>
 
 <div class="grid cols-4">
-    <article class="card stat"><div class="label">Providers</div><div class="value"><span data-count="12">12</span></div><div class="note-line">Restaurants, bakeries, supermarkets</div></article>
-    <article class="card stat"><div class="label">Recipients</div><div class="value"><span data-count="9">9</span></div><div class="note-line">Charities and food banks</div></article>
-    <article class="card stat"><div class="label">Active listings</div><div class="value"><span data-count="38">38</span></div><div class="note-line"><span class="badge warn">6 close within the hour</span></div></article>
-    <article class="card stat"><div class="label">Food rescued (kg)</div><div class="value"><span data-count="5236.5" data-decimals="1">5,236.5</span></div><div class="note-line"><span class="badge ok">sample numbers</span></div></article>
+    <article class="card stat">
+        <div class="label">Active providers</div>
+        <div class="value"><span data-count="@Model.ProviderCount">@Model.ProviderCount</span></div>
+        <div class="note-line">Restaurants, bakeries and supermarkets</div>
+    </article>
+    <article class="card stat">
+        <div class="label">Recipient organizations</div>
+        <div class="value"><span data-count="@Model.RecipientCount">@Model.RecipientCount</span></div>
+        <div class="note-line">Charities and food banks</div>
+    </article>
+    <article class="card stat">
+        <div class="label">Listings available now</div>
+        <div class="value"><span data-count="@Model.AvailableListings">@Model.AvailableListings</span></div>
+        <div class="note-line">Ready to be requested</div>
+    </article>
 </div>
 
 <section class="card" style="margin-top:18px">
-    <div class="card-head"><h2>Component reference</h2><span class="muted">Everyone uses these classes so the app looks like one product.</span></div>
-    <div class="table-wrap">
-        <table class="table">
-            <thead><tr><th>Recipient</th><th>Listing</th><th>Portions</th><th>Status</th></tr></thead>
-            <tbody>
-                <tr><td>Al-Amal Shelter</td><td>Chicken rice trays</td><td>24</td><td><span class="badge ok">Accepted</span></td></tr>
-                <tr><td>Nour's Kitchen</td><td>Sourdough loaves</td><td>12</td><td><span class="badge warn">Pending</span></td></tr>
-                <tr><td>Hope Fridge</td><td>Vegetable crates</td><td>9</td><td><span class="badge danger">Rejected</span></td></tr>
-                <tr><td>City Pantry</td><td>Canned beans</td><td>30</td><td><span class="badge">Scheduled</span></td></tr>
-            </tbody>
-        </table>
-    </div>
-    <div class="form-grid" style="margin-top:20px">
-        <label class="field">Listing title <input type="text" placeholder="e.g. Fresh bread" /></label>
-        <label class="field">Quantity <input type="number" placeholder="10" /></label>
-        <label class="field">Pickup date <input type="date" /></label>
-    </div>
-    <div style="margin-top:16px; display:flex; gap:10px">
-        <button class="btn btn-primary" type="button">Save</button>
-        <button class="btn btn-ghost" type="button">Cancel</button>
-    </div>
+    <div class="card-head"><h2>How it works</h2><a class="link-btn" href="/HowItWorks">Read more</a></div>
+    <p class="muted">A provider lists surplus food, a recipient organization requests a pickup, and the provider confirms a collection time.</p>
 </section>
