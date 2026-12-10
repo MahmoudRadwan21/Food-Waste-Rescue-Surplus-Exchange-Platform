@@ -1,0 +1,48 @@
+@page
+@model PickupsModel
+@{ ViewData["Title"] = "Pickup schedule"; }
+
+<div class="page-head"><div><h1>Pickup schedule</h1><p>Confirm what you collected, then rate it.</p></div></div>
+
+@if (Model.Pickups.Count == 0)
+{
+    <section class="card"><p class="muted">No pickups yet. They appear when a provider accepts your request.</p></section>
+}
+
+@foreach (var c in Model.Pickups)
+{
+    var tone = c.Status == "Completed" ? "ok" : c.Status == "Missed" ? "danger" : "warn";
+    <section class="card" style="margin-bottom:18px">
+        <div class="card-head"><h2>@c.Title</h2><span class="badge @tone">@c.Status</span></div>
+        <p><strong>@c.Provider</strong> <span class="muted">· @c.Address</span></p>
+        <p class="muted">From @c.Time.ToString("dd MMM HH:mm") until @c.WindowEnd.ToString("dd MMM HH:mm")</p>
+
+        @if (c.Status == "Scheduled" && !c.RecipientConfirmed)
+        {
+            <form method="post" asp-page-handler="Confirm">
+                <input type="hidden" name="collectionId" value="@c.Id" />
+                <button class="btn btn-primary" type="submit">I received it</button>
+            </form>
+        }
+        else if (c.Status == "Scheduled")
+        {
+            <p class="muted">Waiting for the provider to confirm.</p>
+        }
+        else if (c.Status == "Completed" && c.Rating is null)
+        {
+            <form method="post" asp-page-handler="Feedback" style="display:flex; gap:10px; flex-wrap:wrap">
+                <input type="hidden" name="collectionId" value="@c.Id" />
+                <select class="input" name="rating" required>
+                    <option value="">Rating</option>
+                    @for (var i = 5; i >= 1; i--) { <option value="@i">@i / 5</option> }
+                </select>
+                <input class="input" type="text" name="comment" maxlength="500" placeholder="Comment (optional)" />
+                <button class="btn btn-primary" type="submit">Send feedback</button>
+            </form>
+        }
+        else if (c.Rating is not null)
+        {
+            <p>Your rating: <strong>@c.Rating / 5</strong> @c.Comment</p>
+        }
+    </section>
+}
