@@ -1,0 +1,88 @@
+﻿@page
+@model CategoriesModel
+@{
+    ViewData["Title"] = "Food categories";
+    var editing = Model.Id is not null;
+}
+<div class="page-head">
+    <div>
+        <h1>Food categories</h1>
+        <p>Categories are shared by all providers. Use them to classify the items in your listings.</p>
+    </div>
+</div>
+<div class="grid split">
+    <section class="card">
+        <div class="card-head"><h2>All categories</h2><span class="badge">@Model.Categories.Count</span></div>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="muted">No categories yet. Add the first one.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Items</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <tr>
+                                <td style="overflow-wrap:anywhere"><strong>@c.Name</strong></td>
+                                <td class="muted" style="overflow-wrap:anywhere">@c.Description</td>
+                                <td>@c.ItemCount</td>
+                                <td>
+                                    <div style="display:flex; gap:8px; justify-content:flex-end; align-items:center">
+                                        <a class="btn btn-ghost" style="height:34px; padding:0 12px" href="/Provider/Categories?editId=@c.Id">Edit</a>
+                                        @if (c.ItemCount == 0)
+                                        {
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id" style="margin:0"
+                                                  onsubmit="return confirm('Delete this category?');">
+                                                <button class="btn btn-ghost" style="height:34px; padding:0 12px" type="submit">Delete</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted" title="Used by listing items, so it cannot be deleted">In use</span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>@(editing ? "Edit category" : "Add a category")</h2></div>
+        <form method="post" asp-page-handler="Save">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <div style="display:grid; gap:16px">
+                <label class="field">
+                    Category name
+                    <input asp-for="Name" type="text" autocomplete="off" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    Description (optional)
+                    <textarea asp-for="Description"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </label>
+                <div style="display:flex; gap:10px; flex-wrap:wrap">
+                    <button class="btn btn-primary" type="submit" data-busy>@(editing ? "Save changes" : "Add category")</button>
+                    @if (editing)
+                    {
+                        <a class="btn btn-ghost" href="/Provider/Categories">Cancel</a>
+                    }
+                </div>
+            </div>
+        </form>
+    </section>
+</div>
