@@ -1,0 +1,42 @@
+@page
+@model RequestsModel
+@{ ViewData["Title"] = "My requests"; }
+
+<div class="page-head"><div><h1>My requests</h1><p>Track every pickup request you sent.</p></div></div>
+
+<section class="card">
+    @if (Model.Requests.Count == 0)
+    {
+        <p class="muted">You have not requested anything yet. <a href="/Recipient">Find food</a></p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Listing</th><th>Provider</th><th>Sent</th><th>Message</th><th>Status</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var r in Model.Requests)
+                {
+                    var tone = r.Status == "Accepted" ? "ok" : r.Status == "Pending" ? "warn" : "danger";
+                    <tr>
+                        <td>@r.Title</td>
+                        <td>@r.Provider</td>
+                        <td>@r.Date.ToString("dd MMM HH:mm")</td>
+                        <td>@r.Message</td>
+                        <td><span class="badge @tone">@r.Status</span></td>
+                        <td>
+                            @if (r.Status == "Pending")
+                            {
+                                <form method="post" asp-page-handler="Cancel">
+                                    <input type="hidden" name="requestId" value="@r.Id" />
+                                    <button class="btn btn-ghost" type="submit">Cancel</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

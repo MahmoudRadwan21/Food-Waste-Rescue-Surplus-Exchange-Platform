@@ -1,8 +1,46 @@
 @page
+@model IndexModel
 @{ ViewData["Title"] = "Find food"; }
+
 <div class="page-head">
     <div>
-    <h1>Find food</h1>
-    <p>Coming soon.</p>
+        <h1>Find food</h1>
+        <p>Available listings, ending soonest first.</p>
     </div>
+    <form method="get" style="display:flex; gap:10px">
+        <input class="input" type="text" name="Search" value="@Model.Search" placeholder="Title, provider or area" />
+        <button class="btn btn-ghost" type="submit">Search</button>
+    </form>
 </div>
+
+@if (Model.Listings.Count == 0)
+{
+    <section class="card"><p class="muted">No available listings right now.</p></section>
+}
+
+@foreach (var l in Model.Listings)
+{
+    <section class="card" style="margin-bottom:18px">
+        <div class="card-head">
+            <h2>@l.Title</h2>
+            <span class="badge">@l.Storage</span>
+        </div>
+        <p><strong>@l.Provider</strong> <span class="muted">· @l.Place</span></p>
+        @if (l.Description is not null) { <p>@l.Description</p> }
+        @if (l.Items is not null) { <p>@l.Items</p> }
+        <p class="muted">Pickup: @l.Start.ToString("dd MMM HH:mm") to @l.End.ToString("dd MMM HH:mm") · Expires: @l.Expiry.ToString("dd MMM HH:mm")</p>
+
+        @if (l.MyStatus is not null)
+        {
+            <p><span class="badge warn">@l.MyStatus</span> <a href="/Recipient/Requests">View my requests</a></p>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Request" style="display:flex; gap:10px; flex-wrap:wrap">
+                <input type="hidden" name="listingId" value="@l.Id" />
+                <input class="input" type="text" name="message" maxlength="500" placeholder="Message to the provider (optional)" />
+                <button class="btn btn-primary" type="submit">Request pickup</button>
+            </form>
+        }
+    </section>
+}
