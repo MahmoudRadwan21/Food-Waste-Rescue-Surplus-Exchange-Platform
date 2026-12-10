@@ -703,3 +703,7 @@
 @media (prefers-reduced-motion: reduce) { .pv .confirm[open] { animation: none; } }
 
 .pv .edit-notice { margin: 0; border-left: 4px solid var(--accent); color: var(--ink); }
+
+.pv .dt-manage { margin: 0 0 14px; color: var(--muted); }
+.pv .dt-manage a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pv .dt-manage a:hover { text-decoration-thickness: 2px; }

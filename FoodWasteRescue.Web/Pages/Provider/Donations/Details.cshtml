@@ -176,6 +176,10 @@
                 <span class="badge warn">@Model.PendingCount pending</span>
             }
         </h2>
+        @if (Model.PendingCount > 0)
+        {
+            <p class="dt-manage">Accept or reject these on <a href="/Provider/Requests">Pickup requests</a>.</p>
+        }
         @if (Model.Requests.Count == 0)
         {
             <p class="muted">No one has requested this listing yet.</p>
