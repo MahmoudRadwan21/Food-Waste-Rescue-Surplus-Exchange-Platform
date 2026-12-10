@@ -15,6 +15,14 @@
     <div class="stack">
         <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
 
+        @if (Model.WaitingRequests > 0)
+        {
+            var n = Model.WaitingRequests;
+            <div class="alert edit-notice" role="status">
+                <strong>@n @(n == 1 ? "request is" : "requests are") waiting</strong> on this listing. Your changes are visible to @(n == 1 ? "that recipient" : "those recipients").
+            </div>
+        }
+
         <section class="card">
             <div class="card-head"><h2>Listing details</h2></div>
             <div class="form-grid">

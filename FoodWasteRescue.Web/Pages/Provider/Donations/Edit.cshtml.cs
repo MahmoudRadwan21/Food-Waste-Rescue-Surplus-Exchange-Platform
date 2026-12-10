@@ -29,6 +29,12 @@ public class EditModel : PageModel
     public List<SelectListItem> LocationOptions { get; private set; } = new();
     public List<SelectListItem> CategoryOptions { get; private set; } = new();
 
+    private int? _waiting;
+    public int WaitingRequests => _waiting ??= _db.Query(
+        "SELECT COUNT(*) FROM Collection_Request WHERE listing_id = @id AND request_status = 'Pending'",
+        r => r.GetInt32(0),
+        new SqlParameter("@id", Id)).FirstOrDefault();
+
     [BindProperty(SupportsGet = true)]
     public int Id { get; set; }
 

@@ -244,3 +244,15 @@ WHERE f.provider_id = @pid
   AND f.expiry_date >= SYSDATETIME()
   AND f.expiry_date < DATEADD(HOUR, 24, SYSDATETIME())
 ORDER BY f.expiry_date, f.listing_id;
+
+/* ============================================================
+   P-LST-7  Edit page notice: pending requests on a listing
+   Used by: Provider edit listing page (/Provider/Donations/Edit)
+   One read-only query. The page shows the count, never ids.
+   ============================================================ */
+DECLARE @lid INT = 1;
+
+SELECT COUNT(*) AS pending_requests
+FROM Collection_Request r
+WHERE r.listing_id = @lid
+  AND r.request_status = 'Pending';

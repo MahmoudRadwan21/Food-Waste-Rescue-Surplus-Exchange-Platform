@@ -6,9 +6,10 @@
     var rawPath = Context.Request.Path.Value ?? "/";
     var path = rawPath.Length > 1 ? rawPath.TrimEnd('/') : rawPath;
     var isRoot = Model.Href.Trim('/').IndexOf('/') < 0;
-    var active = isRoot
+    var excluded = Model.Except is not null && Context.Request.Path.StartsWithSegments(Model.Except, StringComparison.OrdinalIgnoreCase);
+    var active = !excluded && (isRoot
         ? string.Equals(path, Model.Href, StringComparison.OrdinalIgnoreCase)
-        : Context.Request.Path.StartsWithSegments(Model.Href, StringComparison.OrdinalIgnoreCase);
+        : Context.Request.Path.StartsWithSegments(Model.Href, StringComparison.OrdinalIgnoreCase));
 }
 <a class="nav-link" href="@Model.Href" data-label="@Model.Label" title="@Model.Label"
    aria-current="@(active ? "page" : null)">
