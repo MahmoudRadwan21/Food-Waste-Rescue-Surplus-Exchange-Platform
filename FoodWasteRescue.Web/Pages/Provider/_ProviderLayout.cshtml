@@ -1,0 +1,11 @@
+﻿@{
+    // Nested layout: wraps every Provider page in the shared _Layout and adds the Provider-only stylesheet.
+    Layout = "_Layout";
+}
+<link rel="stylesheet" href="~/css/provider.css" asp-append-version="true" />
+<div class="pv">
+    @RenderBody()
+</div>
+@section Scripts {
+    @await RenderSectionAsync("Scripts", required: false)
+}

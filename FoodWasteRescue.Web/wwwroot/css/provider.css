@@ -1,0 +1,47 @@
+﻿/* Provider pages only. Every rule is scoped to .pv, so other roles are not affected.
+   Loaded by Pages/Provider/_ProviderLayout.cshtml. */
+
+/* ---------- Layout helpers (replace inline styles) ---------- */
+.pv .stack { display: grid; gap: 16px; }
+.pv .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.pv .row-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; align-items: center; }
+.pv .row-actions form { margin: 0; }
+.pv .btn-sm { height: 34px; padding: 0 12px; font-size: 14px; }
+.pv .wrap-anywhere { overflow-wrap: anywhere; }
+.pv .nowrap { white-space: nowrap; }
+.pv .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+
+/* ---------- Destructive action: clearly different, keeps contrast on hover ---------- */
+.pv .btn-danger { background: transparent; color: var(--danger); border-color: var(--line); }
+.pv .btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+[data-theme="dark"] .pv .btn-danger { color: #FF8CA0; }
+[data-theme="dark"] .pv .btn-danger:hover { background: var(--danger); color: #fff; }
+
+/* ---------- Readable status badges in the light theme ---------- */
+[data-theme="light"] .pv .badge.ok { color: #0F6B47; }
+[data-theme="light"] .pv .badge.warn { color: #8A5400; }
+[data-theme="light"] .pv .badge.danger { color: #B3243F; }
+[data-theme="dark"] .pv .badge.danger { color: #FF8CA0; }
+
+/* ---------- Keyboard focus that is visible on both themes ---------- */
+.pv :focus-visible { outline-color: var(--accent-text); }
+.pv input:focus, .pv select:focus, .pv textarea:focus { border-color: var(--accent-text); }
+
+/* ---------- Tables become stacked cards on narrow screens ---------- */
+@media (max-width: 720px) {
+  .pv .table-wrap { margin: 0; overflow: visible; }
+  .pv .table { min-width: 0; }
+  .pv .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .pv .table, .pv .table tbody, .pv .table tr, .pv .table td { display: block; }
+  .pv .table tr { padding: 14px 0; border-top: 1px solid var(--line); }
+  .pv .table tbody tr:first-child { border-top: 0; }
+  .pv .table td { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border: 0; text-align: right; }
+  .pv .table td[data-label]::before { content: attr(data-label); flex: none; font-size: 13px; font-weight: 600; color: var(--muted); text-align: left; }
+  .pv .table td.cell-main { display: block; padding-bottom: 6px; text-align: left; }
+  .pv .table td.cell-actions { display: block; padding-top: 10px; }
+  .pv .row-actions { justify-content: flex-start; }
+}
+
+/* ---------- Form and badge helpers ---------- */
+.pv .form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pv .badges { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
