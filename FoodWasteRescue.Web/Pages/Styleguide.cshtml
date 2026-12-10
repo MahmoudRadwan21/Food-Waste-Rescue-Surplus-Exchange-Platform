@@ -1,0 +1,43 @@
+@page
+@{
+    ViewData["Title"] = "Style guide";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Style guide</h1>
+        <p>Shared components. Use these classes so every page looks like one product.</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+        <button class="btn btn-ghost" type="button" onclick="fwr.toast('This is a success toast')">Success toast</button>
+        <button class="btn btn-primary" type="button" onclick="fwr.toast('This is an error toast', 'error')">Error toast</button>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-head"><h2>Table and badges</h2></div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Recipient</th><th>Listing</th><th>Portions</th><th>Status</th></tr></thead>
+            <tbody>
+                <tr><td>Al-Amal Shelter</td><td>Chicken rice trays</td><td>24</td><td><span class="badge ok">Accepted</span></td></tr>
+                <tr><td>Nour's Kitchen</td><td>Sourdough loaves</td><td>12</td><td><span class="badge warn">Pending</span></td></tr>
+                <tr><td>Hope Fridge</td><td>Vegetable crates</td><td>9</td><td><span class="badge danger">Rejected</span></td></tr>
+                <tr><td>City Pantry</td><td>Canned beans</td><td>30</td><td><span class="badge">Scheduled</span></td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card" style="margin-top:18px">
+    <div class="card-head"><h2>Form</h2></div>
+    <div class="form-grid">
+        <label class="field">Listing title <input type="text" placeholder="e.g. Fresh bread" /></label>
+        <label class="field">Quantity <input type="number" placeholder="10" /></label>
+        <label class="field">Pickup date <input type="date" /></label>
+    </div>
+    <div style="margin-top:16px; display:flex; gap:10px">
+        <button class="btn btn-primary" type="button">Save</button>
+        <button class="btn btn-ghost" type="button">Cancel</button>
+    </div>
+</section>
