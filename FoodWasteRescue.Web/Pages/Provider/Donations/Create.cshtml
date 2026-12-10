@@ -1,0 +1,96 @@
+﻿@page
+@model CreateModel
+@{
+    ViewData["Title"] = "Add a listing";
+}
+<div class="page-head">
+    <div>
+        <h1>Add a listing</h1>
+        <p>Describe the surplus food, say where and when it can be collected, then list what is in it.</p>
+    </div>
+</div>
+
+@if (Model.LocationOptions.Count == 0)
+{
+    <section class="card">
+        <p class="muted">You need a pickup location before you can add a listing.</p>
+        <a class="btn btn-primary" href="/Provider/Locations">Add a pickup location</a>
+    </section>
+}
+else
+{
+    <form method="post">
+        <div class="stack">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+            <section class="card">
+                <div class="card-head"><h2>Listing details</h2></div>
+                <div class="form-grid">
+                    <label class="field full">
+                        Title
+                        <input asp-for="Title" type="text" maxlength="150" autocomplete="off" />
+                        <span asp-validation-for="Title" class="text-danger"></span>
+                    </label>
+                    <label class="field full">
+                        Description (optional)
+                        <textarea asp-for="Description" maxlength="500"></textarea>
+                        <span asp-validation-for="Description" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        Pickup location
+                        <select asp-for="LocationId" asp-items="Model.LocationOptions">
+                            <option value="">Choose a location</option>
+                        </select>
+                        <span asp-validation-for="LocationId" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        Storage
+                        <select asp-for="StorageConditions" asp-items="Model.StorageOptions">
+                            <option value="">Choose</option>
+                        </select>
+                        <span asp-validation-for="StorageConditions" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        Pickup starts
+                        <input type="datetime-local" name="PickupStart" value="@(Model.PickupStart?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <span asp-validation-for="PickupStart" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        Pickup ends
+                        <input type="datetime-local" name="PickupEnd" value="@(Model.PickupEnd?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <span asp-validation-for="PickupEnd" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        Food expires
+                        <input type="datetime-local" name="Expiry" value="@(Model.Expiry?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <span asp-validation-for="Expiry" class="text-danger"></span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head"><h2>Items in this listing</h2></div>
+                <div class="item-list" data-item-list>
+                    @for (var i = 0; i < Model.Items.Count; i++)
+                    {
+                        <partial name="_ItemRow" model="@(new ItemRowModel(i.ToString(), Model.Items[i], Model.UnitList, Model.CategoryOptions))" />
+                    }
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-add-item>Add another item</button>
+            </section>
+
+            <div class="form-actions">
+                <button class="btn btn-primary" type="submit" data-busy>Publish listing</button>
+                <a class="btn btn-ghost" href="/Provider/Donations">Cancel</a>
+            </div>
+        </div>
+    </form>
+
+    <template id="item-template">
+        <partial name="_ItemRow" model="@(new ItemRowModel("__i__", new ListingItemInput(), Model.UnitList, Model.CategoryOptions))" />
+    </template>
+}
+
+@section Scripts {
+    <script src="~/js/provider-listing.js" asp-append-version="true"></script>
+}

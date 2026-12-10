@@ -45,3 +45,40 @@
 /* ---------- Form and badge helpers ---------- */
 .pv .form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .pv .badges { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+
+/* ---------- Keep row actions on one line on desktop ---------- */
+@media (min-width: 721px) {
+  .pv td.cell-actions { white-space: nowrap; width: 1%; }
+  .pv td.cell-actions .row-actions { flex-wrap: nowrap; }
+}
+
+/* ---------- Listing form ---------- */
+.pv [hidden] { display: none !important; }
+.pv .full { grid-column: 1 / -1; }
+.pv .item-list { display: grid; gap: 14px; margin-bottom: 14px; }
+.pv .item-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.5fr;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 14px;
+}
+.pv .item-head { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pv .item-wide { grid-column: 1 / -1; }
+@media (max-width: 720px) {
+  .pv .item-row { grid-template-columns: 1fr; }
+}
+
+/* ---------- Date and time fields match the other inputs ---------- */
+.pv input[type="datetime-local"] {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 14px;
+}
+[data-theme="dark"] .pv input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }

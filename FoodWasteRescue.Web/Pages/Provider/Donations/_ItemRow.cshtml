@@ -1,0 +1,51 @@
+﻿@using System.Globalization
+@model ItemRowModel
+@{
+    var idx = Model.Index;
+    var item = Model.Item;
+    string? Err(string field) =>
+        ViewData.ModelState.TryGetValue($"Items[{idx}].{field}", out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<div class="item-row" data-item-row>
+    <div class="item-head">
+        <strong data-item-title>Item</strong>
+        <button type="button" class="btn btn-danger btn-sm" data-remove-item>Remove</button>
+    </div>
+    <label class="field">
+        Item name
+        <input type="text" name="Items[@idx].ItemName" value="@item.ItemName" maxlength="120" autocomplete="off" />
+        <span class="text-danger">@Err("ItemName")</span>
+    </label>
+    <label class="field">
+        Quantity
+        <input type="number" name="Items[@idx].Quantity" value="@(item.Quantity?.ToString(CultureInfo.InvariantCulture))" min="0.01" step="0.01" />
+        <span class="text-danger">@Err("Quantity")</span>
+    </label>
+    <label class="field">
+        Unit
+        <select name="Items[@idx].Unit">
+            <option value="">Choose</option>
+            @foreach (var u in Model.Units)
+            {
+                <option value="@u" selected="@(item.Unit == u)">@u</option>
+            }
+        </select>
+        <span class="text-danger">@Err("Unit")</span>
+    </label>
+    <label class="field">
+        Category
+        <select name="Items[@idx].CategoryId">
+            <option value="">Choose</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Value" selected="@(item.CategoryId.ToString() == c.Value)">@c.Text</option>
+            }
+        </select>
+        <span class="text-danger">@Err("CategoryId")</span>
+    </label>
+    <label class="field item-wide">
+        Allergen notes (optional)
+        <input type="text" name="Items[@idx].AllergenNotes" value="@item.AllergenNotes" maxlength="255" autocomplete="off" />
+        <span class="text-danger">@Err("AllergenNotes")</span>
+    </label>
+</div>

@@ -115,3 +115,36 @@ WHERE f.listing_id = 1
   AND f.listing_status <> 'Removed'
   AND NOT EXISTS (SELECT 1 FROM Collection_Request r WHERE r.listing_id = f.listing_id);
 ROLLBACK;
+
+/* ============================================================
+   P-LST-4  Create a listing with its items (one transaction)
+   Used by: Provider/Donations/Create
+   The page runs the same statements and COMMITs. Here we ROLLBACK.
+   ============================================================ */
+BEGIN TRANSACTION;
+
+DECLARE @pid INT = 2;
+DECLARE @loc INT = (SELECT TOP 1 location_id FROM Pickup_Location WHERE provider_id = @pid);
+
+INSERT INTO Food_Listing
+    (title, description, pickup_window_start, pickup_window_end, expiry_date, storage_conditions, provider_id, location_id)
+SELECT 'Sample listing', NULL,
+       DATEADD(HOUR, 1, SYSDATETIME()), DATEADD(HOUR, 5, SYSDATETIME()), DATEADD(DAY, 1, SYSDATETIME()),
+       'Refrigerated', @pid, location_id
+FROM Pickup_Location
+WHERE location_id = @loc AND provider_id = @pid;   -- the location must belong to the provider
+
+DECLARE @id INT = SCOPE_IDENTITY();
+
+INSERT INTO Listing_Food_Item (listing_id, item_no, item_name, quantity, unit, allergen_notes, category_id)
+VALUES
+    (@id, 1, 'Bread', 2.5,  'kg',    NULL, (SELECT category_id FROM Food_Category WHERE category_name = 'Bakery')),
+    (@id, 2, 'Milk',  0.75, 'liter', NULL, (SELECT category_id FROM Food_Category WHERE category_name = 'Dairy'));
+
+SELECT f.listing_id, f.title, i.item_no, i.item_name, i.quantity, i.unit
+FROM Food_Listing f
+JOIN Listing_Food_Item i ON i.listing_id = f.listing_id
+WHERE f.listing_id = @id
+ORDER BY i.item_no;
+
+ROLLBACK TRANSACTION;
