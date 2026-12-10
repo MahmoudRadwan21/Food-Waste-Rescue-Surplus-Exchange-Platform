@@ -7,15 +7,16 @@
 .pv .nowrap { white-space: nowrap; }
 .pv .sub { display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
 
-.pv .btn-danger { background: transparent; color: var(--danger); border-color: var(--line); }
-.pv .btn-danger:hover { background: var(--danger); border-color: var(--danger); color: #fff; }
+.pv .btn-danger { background: transparent; color: #B3243F; border-color: var(--line); }
+.pv .btn-danger:hover { background: #B3243F; border-color: #B3243F; color: #fff; }
 [data-theme="dark"] .pv .btn-danger { color: #FF8CA0; }
-[data-theme="dark"] .pv .btn-danger:hover { background: var(--danger); color: #fff; }
+[data-theme="dark"] .pv .btn-danger:hover { background: #B3243F; color: #fff; }
 
 [data-theme="light"] .pv .badge.ok { color: #0F6B47; }
 [data-theme="light"] .pv .badge.warn { color: #8A5400; }
 [data-theme="light"] .pv .badge.danger { color: #B3243F; }
 [data-theme="dark"] .pv .badge.danger { color: #FF8CA0; }
+[data-theme="dark"] .pv .badge.ok { color: #5FD3A0; }
 
 .pv :focus-visible { outline-color: var(--accent-text); }
 .pv input:focus, .pv select:focus, .pv textarea:focus { border-color: var(--accent-text); }
