@@ -707,3 +707,52 @@
 .pv .dt-manage { margin: 0 0 14px; color: var(--muted); }
 .pv .dt-manage a { color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .pv .dt-manage a:hover { text-decoration-thickness: 2px; }
+
+.pv .rp-numbers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 28px; margin: 0; }
+@media (min-width: 720px) { .pv .rp-numbers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1600px) { .pv .rp-numbers { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.pv .rp-numbers > div { min-width: 0; }
+.pv .rp-numbers dt { font-size: 13px; color: var(--muted); }
+.pv .rp-numbers dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--ink); }
+.pv .rp-numbers dd small { display: block; margin-top: 4px; font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); }
+.pv .rp-numbers dd.rp-none { font-family: var(--font-body); font-size: 1rem; font-weight: 500; color: var(--muted); }
+.pv .rp-note { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
+.pv .rp-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0 0 6px; padding: 0; list-style: none; font-size: 13px; color: var(--muted); }
+.pv .rp-legend li { display: flex; align-items: center; gap: 8px; }
+.pv .rp-key { width: 12px; height: 12px; border-radius: 3px; }
+.pv .rp-bar-req { background: var(--muted); }
+.pv .rp-bar-done { background: var(--accent-text); }
+.pv .rp-chart { margin: 0; }
+.pv .rp-plot { position: relative; height: 280px; }
+.pv .rp-plot.rp-plot-empty { height: 160px; }
+.pv .rp-grid { position: absolute; top: 24px; bottom: 30px; left: 34px; right: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.pv .rp-tick { position: relative; height: 1px; background: var(--line); }
+.pv .rp-tick:last-child { background: var(--muted); }
+.pv .rp-tick span { position: absolute; right: 100%; top: -9px; margin-right: 8px; font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+.pv .rp-cols { position: absolute; top: 24px; bottom: 0; left: 34px; right: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.pv .rp-col { display: grid; grid-template-rows: minmax(0, 1fr) 30px; min-width: 0; }
+.pv .rp-pair { display: flex; align-items: flex-end; justify-content: center; gap: 6px; }
+.pv .rp-bar { position: relative; width: min(30px, 36%); height: calc(var(--v) * 1%); border-radius: 6px 6px 0 0; }
+.pv .rp-val { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 4px; font-size: 12px; font-weight: 600; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.pv .rp-m { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); }
+.pv .rp-data { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.pv .rp-data > summary { width: fit-content; cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent-text); }
+.pv .rp-data > summary:hover { text-decoration: underline; }
+.pv .rp-data[open] > summary { margin-bottom: 8px; }
+@media (max-width: 640px) {
+    .pv .rp-plot { height: 240px; }
+    .pv .rp-pair { gap: 4px; }
+    .pv .rp-bar { width: min(20px, 38%); }
+}
+
+.pv .rp-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.pv .rp-range { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
+.pv .rp-range a { padding: 7px 14px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: none; }
+.pv .rp-range a:hover { color: var(--ink); background: var(--accent-soft); }
+.pv .rp-range a[aria-current="true"] { color: var(--ink); background: var(--surface); box-shadow: 0 0 0 1px var(--line), inset 0 -2px 0 var(--accent); }
+.pv .rp-span-3 .rp-bar { width: min(44px, 36%); }
+@media (max-width: 640px) {
+    .pv .rp-dense .rp-val { display: none; }
+    .pv .rp-dense .rp-m { font-size: 11px; }
+}

@@ -256,3 +256,144 @@ SELECT COUNT(*) AS pending_requests
 FROM Collection_Request r
 WHERE r.listing_id = @lid
   AND r.request_status = 'Pending';
+
+/* ============================================================
+   P-RPT-1  Impact report: requests received and accepted
+   Used by: Provider impact report (/Provider/Reports)
+   Period = the current month and the months before it (@months in total).
+   The previous period has the same length and ends where this one starts.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+DECLARE @prev DATE = DATEADD(MONTH, -@months, @from);
+
+SELECT ISNULL(SUM(CASE WHEN r.request_date >= @from THEN 1 ELSE 0 END), 0) AS requests_received,
+       ISNULL(SUM(CASE WHEN r.request_date >= @from AND r.request_status = 'Accepted' THEN 1 ELSE 0 END), 0) AS requests_accepted,
+       ISNULL(SUM(CASE WHEN r.request_date < @from THEN 1 ELSE 0 END), 0) AS previous_period_received
+FROM Collection_Request r
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+WHERE l.provider_id = @pid AND r.request_date >= @prev;
+
+/* ============================================================
+   P-RPT-2  Impact report: median time to accept a request
+   Used by: Provider impact report (/Provider/Reports)
+   Time to accept = first 'Accepted' row in Request_Status_Log minus request_date.
+   The median is used because one slow request would distort an average.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+
+SELECT TOP 1 PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY t.secs) OVER () AS median_seconds_to_accept
+FROM (SELECT CAST(DATEDIFF(SECOND, r.request_date, d.decided_at) AS FLOAT) AS secs
+      FROM Collection_Request r
+      JOIN Food_Listing l ON l.listing_id = r.listing_id
+      CROSS APPLY (SELECT MIN(g.changed_at) AS decided_at
+                   FROM Request_Status_Log g
+                   WHERE g.request_id = r.request_id AND g.new_status = 'Accepted') d
+      WHERE l.provider_id = @pid AND r.request_status = 'Accepted'
+        AND r.request_date >= @from AND d.decided_at IS NOT NULL) t;
+
+/* ============================================================
+   P-RPT-3  Impact report: collections completed, average rating, kg collected
+   Used by: Provider impact report (/Provider/Reports)
+   Only kg is summed, because other units cannot be added to it.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+DECLARE @prev DATE = DATEADD(MONTH, -@months, @from);
+
+SELECT COUNT(DISTINCT CASE WHEN c.scheduled_time >= @from THEN c.collection_id END) AS collections_completed,
+       COUNT(DISTINCT CASE WHEN c.scheduled_time < @from THEN c.collection_id END) AS previous_period_completed,
+       AVG(CASE WHEN c.scheduled_time >= @from THEN CAST(f.rating AS FLOAT) END) AS avg_rating,
+       COUNT(CASE WHEN c.scheduled_time >= @from THEN f.feedback_id END) AS rating_count
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+LEFT JOIN Collection_Feedback f ON f.collection_id = c.collection_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @prev;
+
+SELECT ISNULL(SUM(CASE WHEN c.scheduled_time >= @from THEN i.quantity ELSE 0 END), 0) AS kg_collected,
+       ISNULL(SUM(CASE WHEN c.scheduled_time < @from THEN i.quantity ELSE 0 END), 0) AS previous_period_kg
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed'
+  AND i.unit = 'kg' AND c.scheduled_time >= @prev;
+
+/* ============================================================
+   P-RPT-4  Impact report: month by month
+   Used by: Provider impact report (/Provider/Reports) and its CSV download
+   Requests are counted by request_date, completed collections by scheduled_time.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+
+WITH m AS (
+    SELECT DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1) AS month_start, 1 AS n
+    UNION ALL
+    SELECT DATEADD(MONTH, -1, month_start), n + 1 FROM m WHERE n < @months
+)
+SELECT m.month_start,
+       (SELECT COUNT(*)
+        FROM Collection_Request r
+        JOIN Food_Listing l ON l.listing_id = r.listing_id
+        WHERE l.provider_id = @pid
+          AND r.request_date >= m.month_start
+          AND r.request_date < DATEADD(MONTH, 1, m.month_start)) AS requests_received,
+       (SELECT COUNT(*)
+        FROM Scheduled_Collection c
+        JOIN Collection_Request r ON r.request_id = c.request_id
+        JOIN Food_Listing l ON l.listing_id = r.listing_id
+        WHERE l.provider_id = @pid AND c.collection_status = 'Completed'
+          AND c.scheduled_time >= m.month_start
+          AND c.scheduled_time < DATEADD(MONTH, 1, m.month_start)) AS collections_completed,
+       (SELECT ISNULL(SUM(i.quantity), 0)
+        FROM Scheduled_Collection c
+        JOIN Collection_Request r ON r.request_id = c.request_id
+        JOIN Food_Listing l ON l.listing_id = r.listing_id
+        JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
+        WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND i.unit = 'kg'
+          AND c.scheduled_time >= m.month_start
+          AND c.scheduled_time < DATEADD(MONTH, 1, m.month_start)) AS kg_collected
+FROM m
+ORDER BY m.month_start DESC;
+
+/* ============================================================
+   P-RPT-5  Impact report: organizations served
+   Used by: Provider impact report (/Provider/Reports)
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+
+SELECT TOP 5 o.organization_name, COUNT(*) AS collections_completed
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+GROUP BY o.user_id, o.organization_name
+ORDER BY collections_completed DESC, o.organization_name;
+
+/* ============================================================
+   P-RPT-6  Impact report: food collected by category and unit
+   Used by: Provider impact report (/Provider/Reports)
+   Units are kept apart because kg, piece, box, liter and meal cannot be added.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+
+SELECT ISNULL(cat.category_name, N'Uncategorised') AS category, i.unit, SUM(i.quantity) AS total_quantity
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
+LEFT JOIN Food_Category cat ON cat.category_id = i.category_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+GROUP BY ISNULL(cat.category_name, N'Uncategorised'), i.unit
+ORDER BY category, i.unit;
