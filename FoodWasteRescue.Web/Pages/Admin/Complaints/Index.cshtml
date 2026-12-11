@@ -1,0 +1,25 @@
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Complaints.IndexModel
+@{ ViewData["Title"] = "Complaints"; }
+<div class="page-head"><div><h1>Complaints</h1><p>Review user complaints, update their status and send a response.</p></div></div>
+<section class="card">
+@if (Model.Complaints.Count == 0) { <p class="muted">No complaints submitted.</p> }
+else {
+<div class="table-wrap"><table class="table"><thead><tr><th>Complaint</th><th>Submitted by</th><th>Target</th><th>Date</th><th>Status / response</th></tr></thead><tbody>
+@foreach (var c in Model.Complaints) {
+<tr>
+<td><strong>#@c.Id — @c.Subject</strong><p>@c.Description</p></td>
+<td>@c.FiledBy</td><td>@c.Target</td><td>@c.Date.ToString("dd MMM yyyy HH:mm")</td>
+<td><form method="post" asp-page-handler="Update" style="display:grid;gap:8px;min-width:190px">
+<input type="hidden" name="complaintId" value="@c.Id" />
+<select name="status">
+@foreach (var s in new[] { "Open", "Under Review", "Resolved", "Dismissed" }) { <option value="@s" selected="@(c.Status == s)">@s</option> }
+</select>
+<textarea name="resolutionNote" rows="2" maxlength="500" placeholder="Resolution note">@c.ResolutionNote</textarea>
+<button class="btn btn-primary" type="submit">Save update</button>
+</form></td>
+</tr>
+}
+</tbody></table></div>
+}
+</section>

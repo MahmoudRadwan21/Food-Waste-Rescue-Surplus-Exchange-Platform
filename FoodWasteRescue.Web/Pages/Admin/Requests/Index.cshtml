@@ -1,0 +1,15 @@
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Requests.IndexModel
+@{ ViewData["Title"] = "Request monitoring"; }
+<div class="page-head"><div><h1>Request monitoring</h1><p>Monitor collection requests and their related pickup schedules.</p></div></div>
+<section class="card">
+@if (Model.Requests.Count == 0) { <p class="muted">No requests found.</p> }
+else {
+<div class="table-wrap"><table class="table"><thead><tr><th>Request</th><th>Listing</th><th>Provider</th><th>Recipient</th><th>Requested</th><th>Request status</th><th>Pickup</th></tr></thead><tbody>
+@foreach (var r in Model.Requests) {
+<tr><td>#@r.Id</td><td>@r.Listing</td><td>@r.Provider</td><td>@r.Recipient</td><td>@r.Date.ToString("dd MMM yyyy HH:mm")</td>
+<td><span class="badge">@r.Status</span></td><td>@(r.CollectionStatus ?? "Not scheduled") @if (r.Scheduled is not null) { <small>@r.Scheduled.Value.ToString("dd MMM HH:mm")</small> }</td></tr>
+}
+</tbody></table></div>
+}
+</section>
