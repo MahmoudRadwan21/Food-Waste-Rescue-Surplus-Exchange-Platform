@@ -34,7 +34,7 @@
         {
             <input type="hidden" name="status" value="@Model.Status" />
         }
-        <input type="search" name="q" value="@Model.Q" maxlength="100" placeholder="Search by title or location" aria-label="Search your listings" />
+        <input type="search" name="q" value="@Model.Q" maxlength="100" placeholder="Search by title or location" aria-label="Search your listings" data-suggest="/Provider/Donations?handler=Suggest" />
         <button class="btn btn-ghost btn-sm" type="submit">Search</button>
         @if (!string.IsNullOrEmpty(Model.Q))
         {

@@ -64,6 +64,33 @@ public class IndexModel : PageModel
         }
         return RedirectToPage(new { status = Normalize(status), q = CleanQuery(q) });
     }
+        public IActionResult OnGetSuggest(string? q)
+    {
+        q = CleanQuery(q);
+        if (q is null)
+        {
+            return new JsonResult(Array.Empty<string>());
+        }
+
+        var like = new SqlParameter("@q", SqlDbType.NVarChar, 120)
+        {
+            Value = EscapeLike(q) + "%"
+        };
+
+        const string sql = @"
+SELECT TOP 8 s
+FROM (
+    SELECT f.title AS s FROM Food_Listing f
+    WHERE f.provider_id = @p AND f.title LIKE @q ESCAPE '\'
+    UNION
+    SELECT l.location_name FROM Pickup_Location l
+    WHERE l.provider_id = @p AND l.location_name LIKE @q ESCAPE '\'
+) x
+ORDER BY s";
+
+        var list = _db.Query(sql, r => r.GetString(0), new SqlParameter("@p", ProviderId), like);
+        return new JsonResult(list);
+    }
 
     private static string? Normalize(string? s) => s is not null && Statuses.Contains(s) ? s : null;
 

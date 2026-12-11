@@ -187,3 +187,113 @@ document.addEventListener('click', e => {
     btn.classList.toggle('is-showing', show);
     btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
 });
+function initSuggest() {
+  document.querySelectorAll('input[data-suggest]').forEach(function (input) {
+    var url = input.getAttribute('data-suggest');
+    var wrap = document.createElement('div');
+    var box = document.createElement('ul');
+    var items = [];
+    var active = -1;
+    var timer = null;
+    var counter = 0;
+
+    wrap.className = 'suggest-wrap';
+    box.className = 'suggest-box';
+    box.setAttribute('role', 'listbox');
+    box.hidden = true;
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    wrap.appendChild(box);
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('aria-autocomplete', 'list');
+
+    function close() {
+      box.hidden = true;
+      box.innerHTML = '';
+      items = [];
+      active = -1;
+    }
+
+    function setActive(i) {
+      var nodes = box.children;
+      for (var k = 0; k < nodes.length; k++) nodes[k].classList.toggle('is-active', k === i);
+      active = i;
+      if (nodes[i]) nodes[i].scrollIntoView({ block: 'nearest' });
+    }
+
+    function choose(text) {
+      input.value = text;
+      close();
+      if (input.form) {
+        if (input.form.requestSubmit) input.form.requestSubmit();
+        else input.form.submit();
+      }
+    }
+
+    function render(list, term) {
+      box.innerHTML = '';
+      items = list;
+      active = -1;
+      if (!list.length) {
+        box.hidden = true;
+        return;
+      }
+      list.forEach(function (text) {
+        var li = document.createElement('li');
+        var strong = document.createElement('strong');
+        li.setAttribute('role', 'option');
+        strong.textContent = text.slice(0, term.length);
+        li.appendChild(strong);
+        li.appendChild(document.createTextNode(text.slice(term.length)));
+        li.addEventListener('mousedown', function (e) {
+          e.preventDefault();
+          choose(text);
+        });
+        box.appendChild(li);
+      });
+      box.hidden = false;
+    }
+
+    function load() {
+      var term = input.value.trim();
+      if (!term) {
+        close();
+        return;
+      }
+      var id = ++counter;
+      var sep = url.indexOf('?') === -1 ? '?' : '&';
+      fetch(url + sep + 'q=' + encodeURIComponent(term), { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (list) {
+          if (id === counter && document.activeElement === input) render(list, term);
+        })
+        .catch(close);
+    }
+
+    input.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(load, 150);
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (box.hidden) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActive((active + 1) % items.length);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActive((active - 1 + items.length) % items.length);
+      } else if (e.key === 'Enter' && active >= 0) {
+        e.preventDefault();
+        choose(items[active]);
+      } else if (e.key === 'Escape') {
+        close();
+      }
+    });
+
+    input.addEventListener('blur', close);
+  });
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSuggest);
+else initSuggest();

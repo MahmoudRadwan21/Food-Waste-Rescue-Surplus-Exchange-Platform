@@ -397,3 +397,16 @@ label.field { display: grid; gap: 6px; font-weight: 600; font-size: 14px; }
 .toggle-pass.is-showing .i-hide {
     display: block;
 }
+
+.suggest-wrap { position: relative; flex: 1 1 auto; min-width: 0; }
+.suggest-wrap > input { width: 100%; }
+.suggest-box {
+  position: absolute; z-index: 60; left: 0; right: 0; top: calc(100% + 6px);
+  margin: 0; padding: 6px; list-style: none; max-height: 320px; overflow-y: auto;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 14px; box-shadow: var(--shadow-2);
+}
+.suggest-box[hidden] { display: none; }
+.suggest-box li { padding: 9px 12px; border-radius: 10px; cursor: pointer; color: var(--muted); }
+.suggest-box li strong { color: var(--ink); font-weight: 700; }
+.suggest-box li:hover, .suggest-box li.is-active { background: var(--accent-soft); color: var(--ink); }
