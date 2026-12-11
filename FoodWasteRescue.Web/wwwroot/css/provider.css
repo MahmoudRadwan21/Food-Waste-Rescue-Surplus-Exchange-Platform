@@ -771,7 +771,7 @@
 
 .pv .rp-spark { display: block; width: 100%; max-width: 140px; height: 28px; margin-top: 10px; overflow: visible; }
 .pv .rp-spark polygon { fill: var(--accent-soft); stroke: none; }
-.pv .rp-spark polyline { fill: none; stroke: var(--accent-text); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.pv .rp-spark polyline { fill: none; stroke: var(--accent-text); stroke-width: 1.75px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 .pv .rp-duo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1180px) { .pv .rp-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -908,3 +908,9 @@
 .pv .rp-numbers dd { display: flex; flex: 1 1 auto; flex-direction: column; }
 .pv .rp-numbers .rp-spark { box-sizing: content-box; margin-top: auto; padding-top: 10px; }
 .pv .rp-steps:not(.rp-stars) li { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
+.pv .table td:has(> form > .btn) { white-space: nowrap; }
+.pv .table td > form:has(> .btn) { flex-wrap: nowrap; align-items: center; }
+.pv .table td > form > .btn { flex: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  .pv .table td > form:has(> .btn) { flex-wrap: wrap; }
+}
