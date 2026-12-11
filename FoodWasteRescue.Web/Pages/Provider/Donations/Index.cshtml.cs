@@ -23,6 +23,9 @@ public class IndexModel : PageModel
     [BindProperty(SupportsGet = true)]
     public string? Status { get; set; }
 
+    [BindProperty(SupportsGet = true, Name = "q")]
+    public string? Q { get; set; }
+
     public List<ListingRow> Listings { get; private set; } = new();
 
     public Dictionary<string, int> Counts { get; private set; } = new();
@@ -32,10 +35,11 @@ public class IndexModel : PageModel
     public void OnGet()
     {
         Status = Normalize(Status);
+        Q = CleanQuery(Q);
         Load();
     }
 
-    public IActionResult OnPostDelete(int id, string? status)
+    public IActionResult OnPostDelete(int id, string? status, string? q)
     {
         try
         {
@@ -58,10 +62,23 @@ public class IndexModel : PageModel
         {
             TempData["Error"] = "This listing is referenced by other records and cannot be deleted.";
         }
-        return RedirectToPage(new { status = Normalize(status) });
+        return RedirectToPage(new { status = Normalize(status), q = CleanQuery(q) });
     }
 
     private static string? Normalize(string? s) => s is not null && Statuses.Contains(s) ? s : null;
+
+    private static string? CleanQuery(string? s)
+    {
+        s = s?.Trim();
+        if (string.IsNullOrEmpty(s))
+        {
+            return null;
+        }
+        return s.Length > 100 ? s[..100] : s;
+    }
+
+    private static string EscapeLike(string s) =>
+        s.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_").Replace("[", "\\[");
 
     private void Load()
     {
@@ -70,6 +87,10 @@ public class IndexModel : PageModel
         var statusParam = new SqlParameter("@status", SqlDbType.VarChar, 10)
         {
             Value = (object?)Status ?? DBNull.Value
+        };
+        var queryParam = new SqlParameter("@q", SqlDbType.NVarChar, 120)
+        {
+            Value = Q is null ? DBNull.Value : "%" + EscapeLike(Q) + "%"
         };
 
         const string sql = @"
@@ -83,6 +104,7 @@ FROM Food_Listing f
 JOIN Pickup_Location l ON l.location_id = f.location_id
 WHERE f.provider_id = @p
   AND (@status IS NULL OR f.listing_status = @status)
+  AND (@q IS NULL OR f.title LIKE @q ESCAPE '\' OR l.location_name LIKE @q ESCAPE '\')
 ORDER BY f.created_at DESC";
 
         Listings = _db.Query(
@@ -100,7 +122,8 @@ ORDER BY f.created_at DESC";
                 r.GetInt32(9),
                 r.GetInt32(10) == 1),
             pid,
-            statusParam);
+            statusParam,
+            queryParam);
 
         Counts = _db.Query(
                 "SELECT listing_status, COUNT(*) FROM Food_Listing WHERE provider_id = @p GROUP BY listing_status",

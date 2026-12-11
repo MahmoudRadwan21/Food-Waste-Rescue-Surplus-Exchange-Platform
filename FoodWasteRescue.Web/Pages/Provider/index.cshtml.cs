@@ -129,10 +129,10 @@ public class DashboardModel : PageModel
     public record ActivityView(int ListingId, string Title, string Recipient, string Status, DateTime At);
     public static string Verb(string status) => status switch
     {
-        "Pending" => "requested",
-        "Accepted" => "request accepted for",
-        "Rejected" => "request rejected for",
-        "Cancelled" => "cancelled their request for",
+        "Pending" => "Requested",
+        "Accepted" => "Request accepted for",
+        "Rejected" => "Request rejected for",
+        "Cancelled" => "Request cancelled for",
         _ => status
     };
 }
