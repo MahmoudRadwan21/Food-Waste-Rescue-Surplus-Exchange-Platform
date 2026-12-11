@@ -771,7 +771,7 @@
 
 .pv .rp-spark { display: block; width: 100%; max-width: 140px; height: 28px; margin-top: 10px; overflow: visible; }
 .pv .rp-spark polygon { fill: var(--accent-soft); stroke: none; }
-.pv .rp-spark polyline { fill: none; stroke: var(--accent-text); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.pv .rp-spark polyline { fill: none; stroke: var(--accent-text); stroke-width: 1.75px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
 .pv .rp-duo { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1180px) { .pv .rp-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
