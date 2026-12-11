@@ -148,7 +148,7 @@ public class DetailsModel : PageModel
 
     public static string Stamp(DateTime value, DateTime now)
     {
-        var format = value.Year == now.Year ? "ddd d MMM, h:mm tt" : "ddd d MMM yyyy, h:mm tt";
+        var format = value.Year == now.Year ? "ddd d MMM, HH:mm" : "ddd d MMM yyyy, HH:mm";
         return value.ToString(format, CultureInfo.InvariantCulture);
     }
 
