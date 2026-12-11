@@ -895,3 +895,5 @@
 }
 [data-theme] .pv .btn-danger:not(:hover):not(.confirm-ok) { color: var(--muted); }
 .pv .badge.done { background: var(--surface-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.pv .page-head p { text-wrap: balance; }
+.pv .filters .btn.is-empty { color: var(--muted); }

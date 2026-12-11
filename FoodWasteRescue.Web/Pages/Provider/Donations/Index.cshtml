@@ -27,7 +27,7 @@
         @foreach (var s in statuses)
         {
             var n = Model.Counts.GetValueOrDefault(s);
-            <a class="btn btn-sm @(Model.Status == s ? "btn-primary" : "btn-ghost")" href="/Provider/Donations?status=@s">@s (@n)</a>
+            <a class="btn btn-sm @(Model.Status == s ? "btn-primary" : "btn-ghost")@(n == 0 && Model.Status != s ? " is-empty" : "")" href="/Provider/Donations?status=@s">@s (@n)</a>
         }
     </div>
     @if (Model.Listings.Count == 0)

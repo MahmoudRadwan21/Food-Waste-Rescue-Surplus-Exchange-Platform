@@ -80,7 +80,7 @@ public class CreateModel : PageModel
     [BindProperty]
     public List<ListingItemInput> Items { get; set; } = new();
 
-    public void OnGet()
+    public void OnGet(int? copyFrom)
     {
         LoadLists();
 
@@ -94,7 +94,14 @@ public class CreateModel : PageModel
         {
             LocationId = int.Parse(LocationOptions[0].Value);
         }
-        Items.Add(new ListingItemInput());
+        if (copyFrom is int source)
+        {
+            CopyListing(source);
+        }
+        if (Items.Count == 0)
+        {
+            Items.Add(new ListingItemInput());
+        }
     }
 
     public IActionResult OnPost()
@@ -166,6 +173,48 @@ public class CreateModel : PageModel
 
         TempData["Success"] = "The listing was added.";
         return RedirectToPage("Index");
+    }
+
+    private void CopyListing(int id)
+    {
+        var found = _db.Query(
+            "SELECT title, description, location_id, storage_conditions FROM Food_Listing WHERE listing_id = @id AND provider_id = @p AND listing_status <> 'Removed'",
+            r => new
+            {
+                Title = r.GetString(0),
+                Description = r.IsDBNull(1) ? null : r.GetString(1),
+                LocationId = r.GetInt32(2),
+                Stored = r.IsDBNull(3) ? null : r.GetString(3)
+            },
+            new SqlParameter("@id", id),
+            new SqlParameter("@p", ProviderId));
+        if (found.Count == 0)
+        {
+            return;
+        }
+        var head = found[0];
+        Title = head.Title;
+        Description = head.Description;
+        if (head.Stored is not null && Storage.Contains(head.Stored))
+        {
+            StorageConditions = head.Stored;
+        }
+        if (LocationOptions.Any(o => o.Value == head.LocationId.ToString()))
+        {
+            LocationId = head.LocationId;
+        }
+        Items = _db.Query(
+            "SELECT item_name, quantity, unit, allergen_notes, category_id FROM Listing_Food_Item WHERE listing_id = @id ORDER BY item_no",
+            r => new ListingItemInput
+            {
+                ItemName = r.GetString(0),
+                Quantity = r.GetDecimal(1),
+                Unit = r.GetString(2),
+                AllergenNotes = r.IsDBNull(3) ? null : r.GetString(3),
+                CategoryId = r.IsDBNull(4) ? (int?)null : r.GetInt32(4)
+            },
+            new SqlParameter("@id", id));
+        TempData["Success"] = $"Copied from \"{head.Title}\". Check the times, then publish.";
     }
 
     private void Validate()

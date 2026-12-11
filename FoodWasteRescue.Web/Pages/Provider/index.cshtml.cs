@@ -29,6 +29,7 @@ public class DashboardModel : PageModel
     public List<PendingView> Pending { get; private set; } = new();
 
     public List<ExpiringView> Expiring { get; private set; } = new();
+    public List<ActivityView> Activity { get; private set; } = new();
 
     public string Summary
     {
@@ -110,9 +111,28 @@ public class DashboardModel : PageModel
             },
             new SqlParameter("@p", ProviderId));
         ExpiringTotal = expiringTotal;
+        Activity = _db.Query(
+            @"SELECT TOP 5 f.listing_id, f.title, o.organization_name, l.new_status, l.changed_at
+              FROM Request_Status_Log l
+              JOIN Collection_Request r ON r.request_id = l.request_id
+              JOIN Food_Listing f ON f.listing_id = r.listing_id
+              JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+              WHERE f.provider_id = @p
+              ORDER BY l.changed_at DESC, l.log_no DESC, l.request_id DESC",
+            r => new ActivityView(r.GetInt32(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetDateTime(4)),
+            new SqlParameter("@p", ProviderId));
     }
 
     public record PendingView(int ListingId, string Title, string Recipient, DateTime Requested, string? Message);
 
     public record ExpiringView(int ListingId, string Title, DateTime Expiry, int Pending);
+    public record ActivityView(int ListingId, string Title, string Recipient, string Status, DateTime At);
+    public static string Verb(string status) => status switch
+    {
+        "Pending" => "requested",
+        "Accepted" => "request accepted for",
+        "Rejected" => "request rejected for",
+        "Cancelled" => "cancelled their request for",
+        _ => status
+    };
 }

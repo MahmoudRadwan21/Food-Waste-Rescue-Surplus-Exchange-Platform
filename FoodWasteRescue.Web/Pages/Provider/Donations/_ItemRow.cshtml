@@ -29,7 +29,7 @@
         <label class="field">
             Unit
             <select name="Items[@idx].Unit" aria-label="Unit">
-                <option value="">Choose</option>
+                <option value="">Choose a unit</option>
                 @foreach (var u in Model.Units)
                 {
                     <option value="@u" selected="@(item.Unit == u)">@u</option>
@@ -41,7 +41,7 @@
     <label class="field">
         Category
         <select name="Items[@idx].CategoryId">
-            <option value="">Choose</option>
+            <option value="">Choose a category</option>
             @foreach (var c in Model.Categories)
             {
                 <option value="@c.Value" selected="@(item.CategoryId.ToString() == c.Value)">@c.Text</option>

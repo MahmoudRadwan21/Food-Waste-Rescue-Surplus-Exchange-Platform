@@ -92,6 +92,30 @@
         </section>
     </div>
     <section class="card">
+        <h2 class="dt-h">Recent activity</h2>
+        @if (Model.Activity.Count == 0)
+        {
+            <p class="db-empty">No request activity yet.</p>
+        }
+        else
+        {
+            <ul class="db-list">
+                @foreach (var a in Model.Activity)
+                {
+                    <li class="db-row">
+                        <div class="db-main">
+                            <strong>@a.Recipient</strong>
+                            <span class="db-meta">@DashboardModel.Verb(a.Status) <a href="/Provider/Donations/Details?id=@a.ListingId">@a.Title</a></span>
+                        </div>
+                        <div class="db-side">
+                            <span class="db-meta nowrap">@DetailsModel.Relative(a.At, Model.Now)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="card">
         <dl class="db-nums">
             <div class="db-num">
                 <dt>Active listings</dt>

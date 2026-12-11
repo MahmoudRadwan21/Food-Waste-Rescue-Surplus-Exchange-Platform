@@ -7,6 +7,7 @@
     {
         "Available" => "badge ok",
         "Reserved" => "badge warn",
+        "Collected" => "badge done",
         "Expired" or "Removed" => "badge danger",
         _ => "badge"
     };
@@ -14,6 +15,8 @@
     {
         "Accepted" => "badge ok",
         "Pending" => "badge warn",
+        "Rejected" => "badge danger",
+        "Cancelled" => "badge done",
         _ => "badge"
     };
     var steps = new[]
@@ -43,6 +46,10 @@
         else
         {
             <button class="btn btn-ghost" type="button" disabled>Edit</button>
+        }
+        @if (l.Status != "Removed")
+        {
+            <a class="btn @(Model.CanEdit ? "btn-ghost" : "btn-primary")" href="/Provider/Donations/Create?copyFrom=@Model.Id">Post again</a>
         }
         @if (Model.CanDelete)
         {
