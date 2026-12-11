@@ -134,7 +134,7 @@ SELECT c.category_id, c.category_name, c.description, COUNT(i.item_no) AS item_c
 FROM Food_Category c
 LEFT JOIN Listing_Food_Item i ON i.category_id = c.category_id
 GROUP BY c.category_id, c.category_name, c.description
-ORDER BY c.category_name";
+ORDER BY CASE WHEN c.category_name = N'Other' THEN 1 ELSE 0 END, c.category_name";
 
         Categories = _db.Query(
             sql,

@@ -305,7 +305,7 @@ public class CreateModel : PageModel
             new SqlParameter("@p", ProviderId));
 
         CategoryOptions = _db.Query(
-            "SELECT category_id, category_name FROM Food_Category ORDER BY category_name",
+            "SELECT category_id, category_name FROM Food_Category ORDER BY CASE WHEN category_name = N'Other' THEN 1 ELSE 0 END, category_name",
             r => new SelectListItem(r.GetString(1), r.GetInt32(0).ToString()));
     }
 }
