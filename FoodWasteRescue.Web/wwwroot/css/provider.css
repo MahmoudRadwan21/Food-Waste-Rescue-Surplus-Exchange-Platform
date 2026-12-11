@@ -908,3 +908,9 @@
 .pv .rp-numbers dd { display: flex; flex: 1 1 auto; flex-direction: column; }
 .pv .rp-numbers .rp-spark { box-sizing: content-box; margin-top: auto; padding-top: 10px; }
 .pv .rp-steps:not(.rp-stars) li { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
+.pv .table td:has(> form > .btn) { white-space: nowrap; }
+.pv .table td > form:has(> .btn) { flex-wrap: nowrap; align-items: center; }
+.pv .table td > form > .btn { flex: none; white-space: nowrap; }
+@media (max-width: 640px) {
+  .pv .table td > form:has(> .btn) { flex-wrap: wrap; }
+}
