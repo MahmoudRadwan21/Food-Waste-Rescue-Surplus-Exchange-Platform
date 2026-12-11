@@ -18,7 +18,7 @@ IF @admin IS NULL OR @hash IS NULL
 IF (SELECT COUNT(*) FROM Food_Category WHERE category_name IN
     (N'Bakery', N'Desserts', N'Prepared Meals', N'Meat and Poultry', N'Grains and Pasta',
      N'Fruits and Vegetables', N'Dairy', N'Beverages', N'Canned and Packaged')) < 9
-    THROW 50002, 'The base food categories are missing. Run PartB_Provider_Seed.sql first.', 1;
+    THROW 50002, 'The base food categories are missing. Run SampleData_Provider.sql first.', 1;
 
 DECLARE @A TABLE (
     username NVARCHAR(50) NOT NULL PRIMARY KEY,
