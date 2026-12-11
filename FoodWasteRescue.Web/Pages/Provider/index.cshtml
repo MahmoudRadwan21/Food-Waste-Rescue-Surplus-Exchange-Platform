@@ -1,8 +1,130 @@
 @page
-@{ ViewData["Title"] = "Provider dashboard"; }
+@using FoodWasteRescue.Web.Pages.Provider.Donations
+@model DashboardModel
+@{
+    ViewData["Title"] = "Provider dashboard";
+}
 <div class="page-head">
     <div>
-    <h1>Provider dashboard</h1>
-    <p>Coming soon.</p>
+        <h1>Dashboard</h1>
+        <p>@Model.Summary</p>
     </div>
+    <a class="btn btn-primary" href="/Provider/Donations/Create">Add a listing</a>
+</div>
+<div class="stack">
+    <div class="db-grid">
+        <section class="card">
+            <h2 class="dt-h">
+                Requests waiting
+                @if (Model.PendingTotal > 0)
+                {
+                    <span class="dt-count">@Model.PendingTotal</span>
+                }
+            </h2>
+            @if (Model.Pending.Count == 0)
+            {
+                <p class="db-empty">No requests are waiting.</p>
+            }
+            else
+            {
+                <ul class="db-list">
+                    @foreach (var p in Model.Pending)
+                    {
+                        <li class="db-row">
+                            <div class="db-main">
+                                <strong>@p.Recipient</strong>
+                                <span class="db-meta">wants <a href="/Provider/Donations/Details?id=@p.ListingId">@p.Title</a></span>
+                                @if (!string.IsNullOrWhiteSpace(p.Message))
+                                {
+                                    <span class="db-msg">@p.Message</span>
+                                }
+                            </div>
+                            <div class="db-side">
+                                <span class="db-meta nowrap">Requested @DetailsModel.Relative(p.Requested, Model.Now)</span>
+                                <a class="btn btn-ghost btn-sm" href="/Provider/Requests">Review</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                @if (Model.PendingTotal > Model.Pending.Count)
+                {
+                    <p class="db-more">and @(Model.PendingTotal - Model.Pending.Count) more</p>
+                }
+            }
+        </section>
+        <section class="card">
+            <h2 class="dt-h">
+                Expiring in the next 24 hours
+                @if (Model.ExpiringTotal > 0)
+                {
+                    <span class="dt-count">@Model.ExpiringTotal</span>
+                }
+            </h2>
+            @if (Model.Expiring.Count == 0)
+            {
+                <p class="db-empty">No listing expires in the next 24 hours.</p>
+            }
+            else
+            {
+                <ul class="db-list">
+                    @foreach (var e in Model.Expiring)
+                    {
+                        <li class="db-row">
+                            <div class="db-main">
+                                <a href="/Provider/Donations/Details?id=@e.ListingId">@e.Title</a>
+                                <span class="db-meta">Food expires @DetailsModel.Stamp(e.Expiry, Model.Now), @DetailsModel.Relative(e.Expiry, Model.Now)</span>
+                            </div>
+                            <div class="db-side">
+                                @if (e.Pending > 0)
+                                {
+                                    <span class="badge warn">@e.Pending pending</span>
+                                }
+                                <a class="btn btn-ghost btn-sm" href="/Provider/Donations/Details?id=@e.ListingId">View</a>
+                            </div>
+                        </li>
+                    }
+                </ul>
+                @if (Model.ExpiringTotal > Model.Expiring.Count)
+                {
+                    <p class="db-more">and @(Model.ExpiringTotal - Model.Expiring.Count) more</p>
+                }
+            }
+        </section>
+    </div>
+    <section class="card">
+        <h2 class="dt-h">Recent activity</h2>
+        @if (Model.Activity.Count == 0)
+        {
+            <p class="db-empty">No request activity yet.</p>
+        }
+        else
+        {
+            <ul class="db-list">
+                @foreach (var a in Model.Activity)
+                {
+                    <li class="db-row">
+                        <div class="db-main">
+                            <strong>@a.Recipient</strong>
+                            <span class="db-meta">@DashboardModel.Verb(a.Status) <a href="/Provider/Donations/Details?id=@a.ListingId">@a.Title</a></span>
+                        </div>
+                        <div class="db-side">
+                            <span class="db-meta nowrap">@DetailsModel.Relative(a.At, Model.Now)</span>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+    <section class="card">
+        <dl class="db-nums">
+            <div class="db-num">
+                <dt>Active listings</dt>
+                <dd>@Model.ActiveListings</dd>
+            </div>
+            <div class="db-num">
+                <dt>Collections completed in @Model.Now.ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture)</dt>
+                <dd>@Model.CompletedThisMonth</dd>
+            </div>
+        </dl>
+    </section>
 </div>

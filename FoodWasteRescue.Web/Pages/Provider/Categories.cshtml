@@ -1,0 +1,88 @@
+﻿@page
+@model CategoriesModel
+@{
+    ViewData["Title"] = "Food categories";
+    var editing = Model.Id is not null;
+}
+<div class="page-head">
+    <div>
+        <h1>Food categories</h1>
+        <p>Categories are shared by all providers. Use them to classify the items in your listings.</p>
+    </div>
+</div>
+<div class="grid split">
+    <section class="card">
+        <div class="card-head"><h2>All categories</h2><span class="badge">@Model.Categories.Count</span></div>
+        @if (Model.Categories.Count == 0)
+        {
+            <p class="muted">No categories yet. Add the first one.</p>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Items</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.Categories)
+                        {
+                            <tr>
+                                <td class="cell-main wrap-anywhere"><strong>@c.Name</strong></td>
+                                <td class="muted wrap-anywhere" data-label="Description">@(string.IsNullOrEmpty(c.Description) ? "No description" : c.Description)</td>
+                                <td data-label="Items">@c.ItemCount</td>
+                                <td class="cell-actions">
+                                    <div class="row-actions">
+                                        <a class="btn btn-ghost btn-sm" href="/Provider/Categories?editId=@c.Id">Edit</a>
+                                        @if (c.ItemCount == 0)
+                                        {
+                                            <form method="post" asp-page-handler="Delete" asp-route-id="@c.Id"
+                                                  data-confirm-title="Delete this category?" data-confirm-name="@c.Name" data-confirm-text="will be deleted. This cannot be undone." data-confirm-button="Delete category">
+                                                <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="muted" title="Used by listing items, so it cannot be deleted">In use</span>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <div class="card-head"><h2>@(editing ? "Edit category" : "Add a category")</h2></div>
+        <form method="post" asp-page-handler="Save">
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <div class="stack">
+                <label class="field">
+                    Category name
+                    <input asp-for="Name" type="text" autocomplete="off" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </label>
+                <label class="field">
+                    Description (optional)
+                    <textarea asp-for="Description"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </label>
+                <div class="form-actions">
+                    <button class="btn btn-primary" type="submit" data-busy>@(editing ? "Save changes" : "Add category")</button>
+                    @if (editing)
+                    {
+                        <a class="btn btn-ghost" href="/Provider/Categories">Cancel</a>
+                    }
+                </div>
+            </div>
+        </form>
+    </section>
+</div>

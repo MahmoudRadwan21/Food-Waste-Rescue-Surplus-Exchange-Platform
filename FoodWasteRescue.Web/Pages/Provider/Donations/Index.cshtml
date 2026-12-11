@@ -1,0 +1,148 @@
+﻿@page
+@model IndexModel
+@{
+    ViewData["Title"] = "My listings";
+    string[] statuses = { "Available", "Reserved", "Collected", "Expired", "Removed" };
+    string BadgeClass(string s) => s switch
+    {
+        "Available" => "badge ok",
+        "Reserved" => "badge warn",
+        "Collected" => "badge done",
+        "Expired" or "Removed" => "badge danger",
+        _ => "badge"
+    };
+    string Day(DateTime d) => d.Year == DateTime.Now.Year ? d.ToString("d MMM") : d.ToString("d MMM yyyy");
+    string Stamp(DateTime d) => Day(d) + ", " + d.ToString("HH:mm");
+    string ListUrl(string? s)
+    {
+        var parts = new List<string>();
+        if (s is not null) parts.Add("status=" + s);
+        if (!string.IsNullOrEmpty(Model.Q)) parts.Add("q=" + Uri.EscapeDataString(Model.Q));
+        return "/Provider/Donations" + (parts.Count == 0 ? "" : "?" + string.Join("&", parts));
+    }
+}
+<div class="page-head">
+    <div>
+        <h1>My listings</h1>
+        <p>All the surplus food you have offered. Open a listing to see its items and requests.</p>
+    </div>
+    <a class="btn btn-primary" href="/Provider/Donations/Create">Add a listing</a>
+</div>
+<section class="card">
+    <form method="get" class="list-search" role="search">
+        @if (Model.Status is not null)
+        {
+            <input type="hidden" name="status" value="@Model.Status" />
+        }
+        <input type="search" name="q" value="@Model.Q" maxlength="100" placeholder="Search by title or location" aria-label="Search your listings" />
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Q))
+        {
+            <a class="btn btn-ghost btn-sm" href="@(Model.Status is null ? "/Provider/Donations" : "/Provider/Donations?status=" + Model.Status)">Clear</a>
+        }
+    </form>
+    <div class="filters">
+        <a class="btn btn-sm @(Model.Status is null ? "btn-primary" : "btn-ghost")" href="@ListUrl(null)">All (@Model.Total)</a>
+        @foreach (var s in statuses)
+        {
+            var n = Model.Counts.GetValueOrDefault(s);
+            <a class="btn btn-sm @(Model.Status == s ? "btn-primary" : "btn-ghost")@(n == 0 && Model.Status != s ? " is-empty" : "")" href="@ListUrl(s)">@s (@n)</a>
+        }
+    </div>
+    @if (Model.Listings.Count == 0)
+    {
+        @if (!string.IsNullOrEmpty(Model.Q))
+        {
+            <p class="muted">No listings match "@Model.Q"@(Model.Status is null ? "" : " with the status " + Model.Status). Try a different word.</p>
+        }
+        else if (Model.Status is null)
+        {
+            <p class="muted">You have no listings yet. Add your first one.</p>
+        }
+        else
+        {
+            <p class="muted">You have no listings with the status "@Model.Status".</p>
+        }
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Status</th>
+                        <th>Pickup window</th>
+                        <th>Expires</th>
+                        <th>Items</th>
+                        <th>Requests</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in Model.Listings)
+                    {
+                        <tr>
+                            <td class="cell-main wrap-anywhere">
+                                <strong>@l.Title</strong>
+                                <span class="sub">@l.Location</span>
+                            </td>
+                            <td data-label="Status">
+                                <div class="badges">
+                                    <span class="@BadgeClass(l.Status)">@l.Status</span>
+                                    @if (l.PastExpiry)
+                                    {
+                                        <span class="badge warn">Past expiry</span>
+                                    }
+                                </div>
+                            </td>
+                            <td class="muted nowrap" data-label="Pickup window">
+                                @if (l.WindowStart.Date == l.WindowEnd.Date)
+                                {
+                                    <text>@Stamp(l.WindowStart) &ndash; @l.WindowEnd.ToString("HH:mm")</text>
+                                }
+                                else
+                                {
+                                    <text>@Stamp(l.WindowStart)<br />to @Stamp(l.WindowEnd)</text>
+                                }
+                            </td>
+                            <td class="muted nowrap" data-label="Expires">@Stamp(l.Expiry)</td>
+                            <td data-label="Items">@l.ItemCount</td>
+                            <td data-label="Requests">
+                                @l.RequestCount
+                                @if (l.PendingCount > 0)
+                                {
+                                    <span class="sub">@l.PendingCount pending</span>
+                                }
+                            </td>
+                            <td class="cell-actions">
+                                <div class="row-actions">
+                                    <a class="btn btn-ghost btn-sm" href="/Provider/Donations/Details?id=@l.Id">View</a>
+                                    @if (l.Status == "Available")
+                                    {
+                                        <a class="btn btn-ghost btn-sm" href="/Provider/Donations/Edit?id=@l.Id">Edit</a>
+                                    }
+                                    @if (l.RequestCount == 0 && l.Status != "Removed")
+                                    {
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@l.Id" asp-route-status="@Model.Status" asp-route-q="@Model.Q"
+                                              data-confirm-title="Delete this listing?" data-confirm-name="@l.Title" data-confirm-text="and its items will be deleted. This cannot be undone." data-confirm-button="Delete listing">
+                                            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+                                        </form>
+                                    }
+                                    else if (l.Status == "Removed")
+                                    {
+                                        <span class="muted" title="Removed by an admin, kept for the record">Kept</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="muted" title="Listings with requests cannot be deleted">Has requests</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

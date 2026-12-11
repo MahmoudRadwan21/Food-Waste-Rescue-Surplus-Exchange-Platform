@@ -1,7 +1,7 @@
 namespace FoodWasteRescue.Web.Data;
 
 // One menu item in the sidebar.
-public record NavLinkModel(string Href, string Label, string Icon, int? Badge = null);
+public record NavLinkModel(string Href, string Label, string Icon, int? Badge = null, string? Except = null);
 
 // SVG paths for the sidebar icons (all drawn on a 24x24 grid).
 public static class Icons
