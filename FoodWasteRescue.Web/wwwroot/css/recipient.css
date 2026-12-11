@@ -15,8 +15,8 @@
 .rc .rc-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; align-items: start; }
 .rc .rc-who { grid-column: 1; grid-row: 1; min-width: 0; }
 .rc .rc-act { grid-column: 2; grid-row: 1; display: flex; align-items: center; justify-content: flex-end; min-height: 34px; }
-.rc .rc-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; font-family: var(--font-display); font-size: 1.05rem; }
-.rc .rc-area { margin: 4px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.rc .rc-name { display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 4px 10px; min-height: 34px; margin: 0; font-family: var(--font-display); font-size: 1.05rem; }
+.rc .rc-area { margin: 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .rc .rc-none { color: var(--muted); font-size: 14px; }
 .rc .rc-stats { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; padding-top: 14px; border-top: 1px solid var(--line); }
 .rc .rc-stats dt { margin: 0 0 2px; color: var(--muted); font-size: 13px; }
