@@ -1,0 +1,98 @@
+@page
+@model ProvidersModel
+@using System.Globalization
+@{
+    ViewData["Title"] = "Providers";
+    var q = Model.Q ?? "";
+    string ChipUrl(string? kind)
+    {
+        var parts = new List<string>();
+        if (q.Length > 0) parts.Add("q=" + Uri.EscapeDataString(q));
+        if (kind is not null) parts.Add("type=" + Uri.EscapeDataString(kind));
+        return parts.Count == 0 ? "/Recipient/Providers" : "/Recipient/Providers?" + string.Join("&", parts);
+    }
+    var clearUrl = Model.Kind is null ? "/Recipient/Providers" : "/Recipient/Providers?type=" + Uri.EscapeDataString(Model.Kind);
+}
+<link rel="stylesheet" href="~/css/recipient.css" asp-append-version="true" />
+<div class="rc">
+    <div class="page-head">
+        <div>
+            <h1>Providers</h1>
+            <p>Approved food providers, with what they have available right now.</p>
+        </div>
+    </div>
+
+    <div class="rc-tools">
+        <form method="get" class="rc-search" role="search">
+            @if (Model.Kind is not null)
+            {
+                <input type="hidden" name="type" value="@Model.Kind" />
+            }
+            <input class="input" type="search" name="q" value="@q" maxlength="100" placeholder="Search by name" aria-label="Search providers by name" />
+            <button class="btn btn-ghost" type="submit">Search</button>
+            @if (q.Length > 0)
+            {
+                <a class="btn btn-ghost" href="@clearUrl">Clear</a>
+            }
+        </form>
+        <nav class="rc-chips" aria-label="Filter by type">
+            <a class="rc-chip" href="@ChipUrl(null)" aria-current="@(Model.Kind is null ? "true" : null)">All</a>
+            @foreach (var t in Model.TypeOptions)
+            {
+                <a class="rc-chip" href="@ChipUrl(t)" aria-current="@(Model.Kind == t ? "true" : null)">@t</a>
+            }
+        </nav>
+    </div>
+
+    @if (Model.Providers.Count == 0)
+    {
+        <section class="card">
+            <p class="muted">@(q.Length > 0 ? $"No providers match \"{q}\"." : "No providers found.")</p>
+        </section>
+    }
+    else
+    {
+        <ul class="rc-list">
+            @foreach (var p in Model.Providers)
+            {
+                <li class="card rc-item">
+                    <div class="rc-who">
+                        <h2 class="rc-name">@p.Name <span class="badge">@p.Kind</span></h2>
+                        <p class="rc-area">@(string.IsNullOrEmpty(p.Areas) ? "No pickup area added yet" : p.Areas)</p>
+                    </div>
+                    <dl class="rc-stats">
+                        <div>
+                            <dt>Available now</dt>
+                            <dd>@p.Available</dd>
+                        </div>
+                        <div>
+                            <dt>Completed pickups</dt>
+                            <dd>@p.Completed</dd>
+                        </div>
+                        <div>
+                            <dt>Rating</dt>
+                            @if (p.AvgRating is decimal avg)
+                            {
+                                <dd>@avg.ToString("0.0", CultureInfo.InvariantCulture)<small>@p.RatingCount @(p.RatingCount == 1 ? "rating" : "ratings")</small></dd>
+                            }
+                            else
+                            {
+                                <dd>-<small>No ratings yet</small></dd>
+                            }
+                        </div>
+                    </dl>
+                    <div class="rc-act">
+                        @if (p.Available > 0)
+                        {
+                            <a class="btn btn-primary" href="/Recipient?Search=@Uri.EscapeDataString(p.Name)">See listings</a>
+                        }
+                        else
+                        {
+                            <span class="rc-none">Nothing listed right now</span>
+                        }
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+</div>

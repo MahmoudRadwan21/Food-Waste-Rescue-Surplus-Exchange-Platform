@@ -1,0 +1,26 @@
+.rc .rc-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 18px; }
+.rc .rc-search { display: flex; flex: 1 1 280px; max-width: 460px; gap: 10px; }
+.rc .rc-search .input { flex: 1; min-width: 0; }
+.rc .rc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc .rc-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; }
+.rc .rc-chip:hover { background: var(--surface-2); }
+.rc .rc-chip[aria-current="true"] { border-color: var(--accent, var(--line)); background: var(--accent-soft, var(--surface-2)); }
+.rc .rc-list { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.rc .rc-item { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) auto; align-items: center; gap: 12px 28px; }
+.rc .rc-name { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 18px; }
+.rc .rc-area { margin: 6px 0 0; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
+.rc .rc-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.rc .rc-stats dt { margin: 0 0 2px; color: var(--muted); font-size: 13px; }
+.rc .rc-stats dd { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rc .rc-stats dd small { display: block; color: var(--muted); font-family: var(--font-body); font-size: 13px; font-weight: 500; }
+.rc .rc-act { display: flex; justify-content: flex-end; }
+.rc .rc-none { color: var(--muted); font-size: 14px; }
+@media (max-width: 900px) {
+    .rc .rc-item { grid-template-columns: minmax(0, 1fr); }
+    .rc .rc-act { justify-content: flex-start; }
+    .rc .rc-act .btn { width: 100%; justify-content: center; }
+}
+@media (max-width: 480px) {
+    .rc .rc-search { max-width: none; }
+    .rc .rc-stats dd { font-size: 19px; }
+}
