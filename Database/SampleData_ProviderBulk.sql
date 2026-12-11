@@ -13,7 +13,7 @@ DECLARE @hash VARCHAR(128) = (SELECT password_hash FROM User_Account WHERE usern
 IF @admin IS NULL OR @hash IS NULL
    OR NOT EXISTS (SELECT 1 FROM Food_Provider p JOIN User_Account u ON u.user_id = p.user_id WHERE u.username = N'provider1')
    OR NOT EXISTS (SELECT 1 FROM Recipient_Organization r JOIN User_Account u ON u.user_id = r.user_id WHERE u.username = N'recipient1')
-    THROW 50001, 'The demo accounts admin, provider1 and recipient1 must exist. Nothing was inserted.', 1;
+    THROW 50001, 'The demo accounts admin, provider1 and recipient1 must exist. Run the app once first (it creates them). Nothing was inserted.', 1;
 
 IF (SELECT COUNT(*) FROM Food_Category WHERE category_name IN
     (N'Bakery', N'Desserts', N'Prepared Meals', N'Meat and Poultry', N'Grains and Pasta',
