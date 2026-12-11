@@ -1,0 +1,13 @@
+@page
+@model FoodWasteRescue.Web.Pages.Provider.NotificationsModel
+@{ ViewData["Title"] = "Notifications"; }
+<div class="page-head"><div><h1>Notifications</h1><p>Updates related to your FoodWasteRescue account.</p></div>
+ <form method="post" asp-page-handler="MarkAllRead"><button class="btn btn-ghost" type="submit">Mark all as read</button></form></div>
+<section class="card">
+ @if (Model.Notifications.Count == 0) { <p class="muted">You have no notifications.</p> }
+ else {
+ <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Message</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
+ @foreach (var n in Model.Notifications) { <tr><td>@n.Type</td><td>@n.Message</td><td>@n.Date.ToString("dd MMM yyyy HH:mm")</td><td>@(n.IsRead ? "Read" : "Unread")</td><td>@if (!n.IsRead) { <form method="post" asp-page-handler="MarkRead"><input type="hidden" name="notificationId" value="@n.Id" /><button class="btn btn-ghost" type="submit">Mark read</button></form> }</td></tr> }
+ </tbody></table></div>
+ }
+</section>
