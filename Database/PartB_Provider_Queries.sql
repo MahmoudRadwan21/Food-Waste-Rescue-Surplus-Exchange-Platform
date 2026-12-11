@@ -397,3 +397,69 @@ LEFT JOIN Food_Category cat ON cat.category_id = i.category_id
 WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
 GROUP BY ISNULL(cat.category_name, N'Uncategorised'), i.unit
 ORDER BY category, i.unit;
+/* ============================================================
+   P-RPT-7  Impact report: rescue funnel
+   Used by: Provider impact report (/Provider/Reports)
+   Listings posted in the period and how far each one got.
+   Expired unclaimed = expired, or past expiry while still Available, with no accepted request.
+   Missed pickups are counted by pickup date.
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+SELECT COUNT(*) AS listed,
+       ISNULL(SUM(x.requested), 0) AS requested,
+       ISNULL(SUM(x.accepted), 0) AS accepted,
+       ISNULL(SUM(x.collected), 0) AS collected,
+       ISNULL(SUM(x.expired_unclaimed), 0) AS expired_unclaimed,
+       (SELECT COUNT(*)
+        FROM Scheduled_Collection c
+        JOIN Collection_Request r ON r.request_id = c.request_id
+        JOIN Food_Listing l ON l.listing_id = r.listing_id
+        WHERE l.provider_id = @pid AND c.collection_status = 'Missed' AND c.scheduled_time >= @from) AS missed_pickups
+FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r WHERE r.listing_id = l.listing_id)
+                  THEN 1 ELSE 0 END AS requested,
+             CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r
+                               WHERE r.listing_id = l.listing_id AND r.request_status = 'Accepted')
+                  THEN 1 ELSE 0 END AS accepted,
+             CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r
+                               JOIN Scheduled_Collection c ON c.request_id = r.request_id
+                               WHERE r.listing_id = l.listing_id AND c.collection_status = 'Completed')
+                  THEN 1 ELSE 0 END AS collected,
+             CASE WHEN (l.listing_status = 'Expired' OR (l.listing_status = 'Available' AND l.expiry_date < SYSDATETIME()))
+                       AND NOT EXISTS (SELECT 1 FROM Collection_Request r
+                                       WHERE r.listing_id = l.listing_id AND r.request_status = 'Accepted')
+                  THEN 1 ELSE 0 END AS expired_unclaimed
+      FROM Food_Listing l
+      WHERE l.provider_id = @pid AND l.created_at >= @from AND l.listing_status <> 'Removed') x;
+/* ============================================================
+   P-RPT-8  Impact report: ratings by number of stars
+   Used by: Provider impact report (/Provider/Reports)
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+SELECT CAST(f.rating AS INT) AS stars, COUNT(*) AS ratings
+FROM Collection_Feedback f
+JOIN Scheduled_Collection c ON c.collection_id = f.collection_id
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+GROUP BY CAST(f.rating AS INT)
+ORDER BY stars DESC;
+/* ============================================================
+   P-RPT-9  Impact report: latest recipient comments
+   Used by: Provider impact report (/Provider/Reports)
+   ============================================================ */
+DECLARE @pid INT = 2;
+DECLARE @months INT = 6;
+DECLARE @from DATE = DATEADD(MONTH, 1 - @months, DATEFROMPARTS(YEAR(SYSDATETIME()), MONTH(SYSDATETIME()), 1));
+SELECT TOP 3 o.organization_name, CAST(f.rating AS INT) AS rating, f.comment, f.feedback_date
+FROM Collection_Feedback f
+JOIN Scheduled_Collection c ON c.collection_id = f.collection_id
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+WHERE l.provider_id = @pid AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+  AND f.comment IS NOT NULL AND LEN(f.comment) > 0
+ORDER BY f.feedback_date DESC, f.feedback_id DESC;

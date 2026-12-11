@@ -4,11 +4,19 @@
     ViewData["Title"] = "Impact report";
     var req = Model.Requests;
     var col = Model.Collections;
+    var fun = Model.Funnel;
     var span = Model.Span;
     var top = Model.ChartTop;
     var months = Model.Months.OrderBy(m => m.Month).ToList();
     var chartClass = "rp-chart rp-span-" + span + (span == 12 ? " rp-dense" : "");
     var plotClass = Model.HasActivity ? "rp-plot" : "rp-plot rp-plot-empty";
+    var steps = new[]
+    {
+        (Label: "Posted", Count: fun.Listed),
+        (Label: "Requested", Count: fun.Requested),
+        (Label: "Accepted", Count: fun.Accepted),
+        (Label: "Collected", Count: fun.Collected)
+    };
 }
 <div class="page-head">
     <div>
@@ -17,6 +25,7 @@
     </div>
 </div>
 <div class="stack">
+    <p class="rp-print-meta">Period: last @span months. Account: @(User.Identity?.Name)</p>
     <div class="rp-tools">
         <nav class="rp-range" aria-label="Report period">
             @foreach (var s in ReportsModel.Spans)
@@ -24,7 +33,10 @@
                 <a href="/Provider/Reports?months=@s" aria-current="@(s == span ? "true" : null)">Last @s months</a>
             }
         </nav>
-        <a class="btn btn-ghost btn-sm" href="/Provider/Reports?handler=Export&amp;months=@span">Download CSV</a>
+        <div class="rp-actions">
+            <a class="btn btn-ghost btn-sm" href="/Provider/Reports?handler=Export&amp;months=@span">Download CSV</a>
+            <button class="btn btn-ghost btn-sm" type="button" data-print>Print / Save as PDF</button>
+        </div>
     </div>
     <section class="card">
         <dl class="rp-numbers">
@@ -34,8 +46,9 @@
                     @req.Received
                     @if (Model.ReceivedDelta is not null)
                     {
-                        <small>@Model.ReceivedDelta</small>
+                        @await Html.PartialAsync("_Trend", Model.ReceivedDelta)
                     }
+                    @Html.Raw(Model.Spark(row => row.Requests))
                 </dd>
             </div>
             <div>
@@ -54,8 +67,9 @@
                     @col.Completed
                     @if (Model.CompletedDelta is not null)
                     {
-                        <small>@Model.CompletedDelta</small>
+                        @await Html.PartialAsync("_Trend", Model.CompletedDelta)
                     }
+                    @Html.Raw(Model.Spark(row => row.Completed))
                 </dd>
             </div>
             <div>
@@ -64,12 +78,13 @@
                     @Model.KgText
                     @if (Model.KgDelta is not null)
                     {
-                        <small>@Model.KgDelta</small>
+                        @await Html.PartialAsync("_Trend", Model.KgDelta)
                     }
                     @if (Model.OtherUnits)
                     {
-                        <small>Other units are listed below.</small>
+                        <small>Other units below.</small>
                     }
+                    @Html.Raw(Model.Spark(row => row.Kg))
                 </dd>
             </div>
             <div>
@@ -94,7 +109,7 @@
             <li><span class="rp-key rp-bar-req"></span>Requests received</li>
             <li><span class="rp-key rp-bar-done"></span>Collections completed</li>
         </ul>
-        <figure class="@chartClass" role="img" aria-label="Requests received and collections completed in each of the last @span months. The same numbers are in the table below the chart.">
+        <figure class="@chartClass" aria-label="Requests received and collections completed in each of the last @span months. The same numbers are in the table below the chart.">
             <div class="@plotClass">
                 <div class="rp-grid" aria-hidden="true">
                     @foreach (var tick in Model.ChartTicks)
@@ -103,9 +118,12 @@
                     }
                 </div>
                 <div class="rp-cols">
-                    @foreach (var m in months)
+                    @for (var i = 0; i < months.Count; i++)
                     {
-                        <div class="rp-col">
+                        var m = months[i];
+                        var tipSide = i * 2 < months.Count - 1 ? "rp-tip-end" : "rp-tip-start";
+                        var chartLabel = m.Label + ": " + m.Requests + (m.Requests == 1 ? " request received, " : " requests received, ") + m.Completed + (m.Completed == 1 ? " collection completed, " : " collections completed, ") + ReportsModel.Qty(m.Kg) + " kg collected";
+                        <div class="rp-col" tabindex="0" role="img" aria-label="@chartLabel">
                             <div class="rp-pair">
                                 <span class="rp-bar rp-bar-req" style="--v: @ReportsModel.Height(m.Requests, top)">
                                     @if (m.Requests > 0) { <span class="rp-val">@m.Requests</span> }
@@ -115,6 +133,14 @@
                                 </span>
                             </div>
                             <div class="rp-m">@m.ShortLabel</div>
+                            <div class="rp-tip @tipSide" aria-hidden="true">
+                                <strong>@m.Label</strong>
+                                <dl>
+                                    <div><dt><span class="rp-key rp-bar-req"></span>Requests received</dt><dd>@m.Requests</dd></div>
+                                    <div><dt><span class="rp-key rp-bar-done"></span>Collections completed</dt><dd>@m.Completed</dd></div>
+                                    <div><dt><span class="rp-key rp-key-gap"></span>Kg collected</dt><dd>@ReportsModel.Qty(m.Kg)</dd></div>
+                                </dl>
+                            </div>
                         </div>
                     }
                 </div>
@@ -127,7 +153,7 @@
         <details class="rp-data">
             <summary>View as table</summary>
             <div class="table-wrap">
-                <table class="table">
+                <table class="table rp-num">
                     <thead>
                         <tr>
                             <th>Month</th>
@@ -151,63 +177,131 @@
             </div>
         </details>
     </section>
-    <section class="card">
-        <h2 class="dt-h">Organizations you served</h2>
-        @if (Model.Organizations.Count == 0)
-        {
-            <p class="muted">No collection has been completed in the last @span months.</p>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Organization</th>
-                            <th>Collections completed</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var o in Model.Organizations)
+    <div class="rp-duo">
+        <section class="card">
+            <h2 class="dt-h">Rescue funnel</h2>
+            @if (fun.Listed == 0)
+            {
+                <p class="muted">No listings were posted in the last @span months.</p>
+            }
+            else
+            {
+                <div class="rp-fun">
+                    <div class="rp-rate">
+                        <strong>@Model.RescueRate</strong>
+                        <span>Rescue rate</span>
+                        <small>@fun.Collected of @fun.Listed @(fun.Listed == 1 ? "listing" : "listings") collected</small>
+                    </div>
+                    <ol class="rp-steps">
+                        @foreach (var st in steps)
                         {
-                            <tr>
-                                <td class="cell-main wrap-anywhere"><strong>@o.Name</strong></td>
-                                <td data-label="Collections completed">@o.Completed</td>
-                            </tr>
+                            <li>
+                                <span>@st.Label</span>
+                                <span class="rp-track"><span class="rp-fill" style="--w: @ReportsModel.Share(st.Count, fun.Listed)"></span></span>
+                                <span class="rp-step-n">@st.Count</span>
+                            </li>
                         }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-    <section class="card">
-        <h2 class="dt-h">Food collected by category</h2>
-        @if (Model.Categories.Count == 0)
-        {
-            <p class="muted">Nothing has been collected in the last @span months.</p>
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="table">
-                    <thead>
-                        <tr>
-                            <th>Category</th>
-                            <th>Collected</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var line in Model.Categories)
+                    </ol>
+                </div>
+                <dl class="rp-loss">
+                    <div>
+                        <dt>Expired unclaimed</dt>
+                        <dd class="@(fun.Expired > 0 ? "rp-bad" : null)">@fun.Expired</dd>
+                    </div>
+                    <div>
+                        <dt>Missed pickups</dt>
+                        <dd class="@(fun.Missed > 0 ? "rp-bad" : null)">@fun.Missed</dd>
+                    </div>
+                </dl>
+                <p class="rp-note">Based on listings posted in the last @span months. Missed pickups are counted by pickup date.</p>
+            }
+        </section>
+        <section class="card">
+            <h2 class="dt-h">Recipient feedback</h2>
+            @if (Model.StarTotal == 0)
+            {
+                <p class="muted">No ratings in the last @span months.</p>
+            }
+            else
+            {
+                <ol class="rp-steps rp-stars">
+                    @for (var n = 5; n >= 1; n--)
+                    {
+                        <li>
+                            <span>@n @(n == 1 ? "star" : "stars")</span>
+                            <span class="rp-track"><span class="rp-fill" style="--w: @ReportsModel.Share(Model.Stars[n], Model.StarTotal)"></span></span>
+                            <span class="rp-step-n">@Model.Stars[n]</span>
+                        </li>
+                    }
+                </ol>
+                @if (Model.Comments.Count > 0)
+                {
+                    <h3 class="rp-h3">Latest comments</h3>
+                    <ul class="rp-quotes">
+                        @foreach (var c in Model.Comments)
                         {
-                            <tr>
-                                <td class="cell-main wrap-anywhere"><strong>@line.Category</strong></td>
-                                <td data-label="Collected">@line.Amounts</td>
-                            </tr>
+                            <li>
+                                <p class="wrap-anywhere">@c.Text</p>
+                                <span>@c.Organization, @c.Rating of 5</span>
+                            </li>
                         }
-                    </tbody>
-                </table>
-            </div>
-            <p class="rp-note">Amounts are listed per unit, because kilograms, pieces and liters cannot be added together.</p>
-        }
-    </section>
+                    </ul>
+                }
+            }
+        </section>
+    </div>
+    <div class="rp-duo">
+        <section class="card">
+            <h2 class="dt-h">Organizations you served</h2>
+            @if (Model.Organizations.Count == 0)
+            {
+                <p class="muted">No collection has been completed in the last @span months.</p>
+            }
+            else
+            {
+                var maxOrg = Math.Max(1d, Convert.ToDouble(Model.Organizations.Max(x => x.Completed)));
+                <ol class="rp-rank">
+                    @foreach (var o in Model.Organizations)
+                    {
+                        var pct = (Convert.ToDouble(o.Completed) * 100 / maxOrg).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+                        <li>
+                            <strong class="wrap-anywhere">@o.Name</strong>
+                            <span class="rp-step-n">@o.Completed @(o.Completed == 1 ? "collection" : "collections")</span>
+                            <span class="rp-track"><span class="rp-fill" style="--w: @pct"></span></span>
+                        </li>
+                    }
+                </ol>
+            }
+        </section>
+        <section class="card">
+            <h2 class="dt-h">Food collected by category</h2>
+            @if (Model.Categories.Count == 0)
+            {
+                <p class="muted">Nothing has been collected in the last @span months.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table rp-num">
+                        <thead>
+                            <tr>
+                                <th>Category</th>
+                                <th>Collected</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in Model.Categories)
+                            {
+                                <tr>
+                                    <td class="cell-main wrap-anywhere"><strong>@line.Category</strong></td>
+                                    <td data-label="Collected">@line.Amounts</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="rp-note">Amounts are listed per unit, because kilograms, pieces and liters cannot be added together.</p>
+            }
+        </section>
+    </div>
 </div>

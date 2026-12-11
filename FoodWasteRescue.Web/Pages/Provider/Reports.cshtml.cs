@@ -29,6 +29,13 @@ public class ReportsModel : PageModel
     public List<MonthRow> Months { get; private set; } = new();
     public List<OrganizationRow> Organizations { get; private set; } = new();
     public List<CategoryLine> Categories { get; private set; } = new();
+    public FunnelTotals Funnel { get; private set; } = new(0, 0, 0, 0, 0, 0);
+    public int[] Stars { get; private set; } = new int[6];
+    public List<CommentRow> Comments { get; private set; } = new();
+
+    public int StarTotal => Stars.Sum();
+
+    public string? RescueRate => Funnel.Listed == 0 ? null : Percent(Funnel.Collected, Funnel.Listed);
 
     private int ProviderId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
@@ -40,11 +47,11 @@ public class ReportsModel : PageModel
 
     public string KgText => Qty(Kg.Current);
 
-    public string? ReceivedDelta => Delta(Requests.Received, Requests.PreviousReceived);
+    public Trend? ReceivedDelta => Delta(Requests.Received, Requests.PreviousReceived);
 
-    public string? CompletedDelta => Delta(Collections.Completed, Collections.PreviousCompleted);
+    public Trend? CompletedDelta => Delta(Collections.Completed, Collections.PreviousCompleted);
 
-    public string? KgDelta => Delta(Kg.Current, Kg.Previous);
+    public Trend? KgDelta => Delta(Kg.Current, Kg.Previous);
 
     public string? AcceptedShare => Requests.Received == 0
         ? null
@@ -81,6 +88,19 @@ public class ReportsModel : PageModel
         Kg = _db.Query(KgSql,
             r => new KgTotals(r.GetDecimal(0), r.GetDecimal(1)),
             Args()).First();
+
+        Funnel = _db.Query(FunnelSql,
+            r => new FunnelTotals(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5)),
+            Args()).First();
+
+        foreach (var row in _db.Query(StarsSql, r => new StarRow(r.GetInt32(0), r.GetInt32(1)), Args()))
+        {
+            if (row.Stars >= 1 && row.Stars <= 5) Stars[row.Stars] = row.Count;
+        }
+
+        Comments = _db.Query(CommentsSql,
+            r => new CommentRow(r.GetString(0), r.GetInt32(1), r.GetString(2).Trim()),
+            Args());
 
         Months = LoadMonths();
 
@@ -123,19 +143,45 @@ public class ReportsModel : PageModel
         new SqlParameter("@months", Span)
     };
 
-    public string? Delta(decimal now, decimal before)
+    public Trend? Delta(decimal now, decimal before)
     {
         if (now == 0 && before == 0) return null;
-        var period = "previous " + Span + " months";
         var diff = now - before;
-        if (diff == 0) return "Same as the " + period;
-        return (diff > 0 ? "+" : "-") + Qty(Math.Abs(diff)) + " vs " + period;
+        if (diff == 0) return new Trend("same", "No change", Span);
+        var sign = diff > 0 ? "+" : "\u2212";
+        var amount = sign + Qty(Math.Abs(diff));
+        if (before == 0) return new Trend("up", amount + " new", Span);
+        var pct = Math.Round(100.0 * (double)(Math.Abs(diff) / before), MidpointRounding.AwayFromZero)
+            .ToString("0", CultureInfo.InvariantCulture);
+        return new Trend(diff > 0 ? "up" : "down", amount + " (" + sign + pct + "%)", Span);
     }
 
     public static string Height(int value, int top) =>
         value <= 0 ? "0" : Math.Max(2.0, 100.0 * value / top).ToString("0.##", CultureInfo.InvariantCulture);
 
     public static string Qty(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public static string Percent(int part, int whole) =>
+        Math.Round(100.0 * part / whole, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "%";
+
+    public static string Share(int part, int whole) =>
+        part <= 0 || whole <= 0 ? "0" : Math.Max(2.0, 100.0 * part / whole).ToString("0.##", CultureInfo.InvariantCulture);
+
+    public string Spark(Func<MonthRow, decimal> pick)
+    {
+        var values = Months.OrderBy(m => m.Month).Select(pick).ToList();
+        if (values.Count < 2 || values.All(v => v <= 0)) return string.Empty;
+        var top = values.Max();
+        var points = new List<string>();
+        for (var i = 0; i < values.Count; i++)
+        {
+            var x = 100.0 * i / (values.Count - 1);
+            var y = 26.0 - 24.0 * (double)(values[i] / top);
+            points.Add(x.ToString("0.##", CultureInfo.InvariantCulture) + "," + y.ToString("0.##", CultureInfo.InvariantCulture));
+        }
+        var line = string.Join(" ", points);
+        return "<svg class=\"rp-spark\" viewBox=\"0 0 100 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\" focusable=\"false\"><polygon points=\"0,28 " + line + " 100,28\"/><polyline points=\"" + line + "\"/></svg>";
+    }
 
     public static string Duration(double? seconds)
     {
@@ -247,6 +293,53 @@ WHERE l.provider_id = @p AND c.collection_status = 'Completed' AND c.scheduled_t
 GROUP BY ISNULL(cat.category_name, N'Uncategorised'), i.unit
 ORDER BY 1, 2";
 
+    private const string FunnelSql = Range + @"
+SELECT COUNT(*),
+       ISNULL(SUM(x.requested), 0),
+       ISNULL(SUM(x.accepted), 0),
+       ISNULL(SUM(x.collected), 0),
+       ISNULL(SUM(x.expired_unclaimed), 0),
+       (SELECT COUNT(*)
+        FROM Scheduled_Collection c
+        JOIN Collection_Request r ON r.request_id = c.request_id
+        JOIN Food_Listing l ON l.listing_id = r.listing_id
+        WHERE l.provider_id = @p AND c.collection_status = 'Missed' AND c.scheduled_time >= @from)
+FROM (SELECT CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r WHERE r.listing_id = l.listing_id)
+                  THEN 1 ELSE 0 END AS requested,
+             CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r
+                               WHERE r.listing_id = l.listing_id AND r.request_status = 'Accepted')
+                  THEN 1 ELSE 0 END AS accepted,
+             CASE WHEN EXISTS (SELECT 1 FROM Collection_Request r
+                               JOIN Scheduled_Collection c ON c.request_id = r.request_id
+                               WHERE r.listing_id = l.listing_id AND c.collection_status = 'Completed')
+                  THEN 1 ELSE 0 END AS collected,
+             CASE WHEN (l.listing_status = 'Expired' OR (l.listing_status = 'Available' AND l.expiry_date < SYSDATETIME()))
+                       AND NOT EXISTS (SELECT 1 FROM Collection_Request r
+                                       WHERE r.listing_id = l.listing_id AND r.request_status = 'Accepted')
+                  THEN 1 ELSE 0 END AS expired_unclaimed
+      FROM Food_Listing l
+      WHERE l.provider_id = @p AND l.created_at >= @from AND l.listing_status <> 'Removed') x";
+
+    private const string StarsSql = Range + @"
+SELECT CAST(f.rating AS INT), COUNT(*)
+FROM Collection_Feedback f
+JOIN Scheduled_Collection c ON c.collection_id = f.collection_id
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+WHERE l.provider_id = @p AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+GROUP BY CAST(f.rating AS INT)";
+
+    private const string CommentsSql = Range + @"
+SELECT TOP 3 o.organization_name, CAST(f.rating AS INT), f.comment
+FROM Collection_Feedback f
+JOIN Scheduled_Collection c ON c.collection_id = f.collection_id
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Recipient_Organization o ON o.user_id = r.recipient_id
+WHERE l.provider_id = @p AND c.collection_status = 'Completed' AND c.scheduled_time >= @from
+  AND f.comment IS NOT NULL AND LEN(f.comment) > 0
+ORDER BY f.feedback_date DESC, f.feedback_id DESC";
+
     public record RequestTotals(int Received, int Accepted, int PreviousReceived);
     public record CollectionTotals(int Completed, int PreviousCompleted, double? AvgRating, int RatingCount);
     public record KgTotals(decimal Current, decimal Previous);
@@ -258,4 +351,8 @@ ORDER BY 1, 2";
     public record OrganizationRow(string Name, int Completed);
     public record CategoryRow(string Category, string Unit, decimal Quantity);
     public record CategoryLine(string Category, string Amounts);
+    public record FunnelTotals(int Listed, int Requested, int Accepted, int Collected, int Expired, int Missed);
+    public record StarRow(int Stars, int Count);
+    public record CommentRow(string Organization, int Rating, string Text);
+    public record Trend(string Direction, string Text, int Months);
 }
