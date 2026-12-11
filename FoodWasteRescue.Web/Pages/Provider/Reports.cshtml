@@ -13,7 +13,7 @@
     var steps = new[]
     {
         (Label: "Posted", Count: fun.Listed),
-        (Label: "Requested", Count: fun.Requested),
+        (Label: "Got a request", Count: fun.Requested),
         (Label: "Accepted", Count: fun.Accepted),
         (Label: "Collected", Count: fun.Collected)
     };
@@ -177,7 +177,7 @@
             </div>
         </details>
     </section>
-    <div class="rp-duo">
+    <div class="rp-duo rp-top">
         <section class="card">
             <h2 class="dt-h">Rescue funnel</h2>
             @if (fun.Listed == 0)

@@ -902,3 +902,9 @@
 .pv .list-search input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
 .pv .list-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .pv .list-search .btn { min-height: 40px; }
+.pv .db-grid { align-items: start; }
+.pv .rp-duo.rp-top { align-items: start; }
+.pv .rp-numbers > div { display: flex; flex-direction: column; }
+.pv .rp-numbers dd { display: flex; flex: 1 1 auto; flex-direction: column; }
+.pv .rp-numbers .rp-spark { box-sizing: content-box; margin-top: auto; padding-top: 10px; }
+.pv .rp-steps:not(.rp-stars) li { grid-template-columns: 7rem minmax(0, 1fr) 2.5rem; }
