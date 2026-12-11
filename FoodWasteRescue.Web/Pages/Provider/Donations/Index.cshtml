@@ -7,9 +7,12 @@
     {
         "Available" => "badge ok",
         "Reserved" => "badge warn",
+        "Collected" => "badge done",
         "Expired" or "Removed" => "badge danger",
         _ => "badge"
     };
+    string Day(DateTime d) => d.Year == DateTime.Now.Year ? d.ToString("d MMM") : d.ToString("d MMM yyyy");
+    string Stamp(DateTime d) => Day(d) + ", " + d.ToString("HH:mm");
 }
 <div class="page-head">
     <div>
@@ -71,10 +74,16 @@
                                 </div>
                             </td>
                             <td class="muted nowrap" data-label="Pickup window">
-                                @l.WindowStart.ToString("dd MMM yyyy HH:mm")<br />
-                                to @l.WindowEnd.ToString("dd MMM yyyy HH:mm")
+                                @if (l.WindowStart.Date == l.WindowEnd.Date)
+                                {
+                                    <text>@Stamp(l.WindowStart) &ndash; @l.WindowEnd.ToString("HH:mm")</text>
+                                }
+                                else
+                                {
+                                    <text>@Stamp(l.WindowStart)<br />to @Stamp(l.WindowEnd)</text>
+                                }
                             </td>
-                            <td class="muted nowrap" data-label="Expires">@l.Expiry.ToString("dd MMM yyyy HH:mm")</td>
+                            <td class="muted nowrap" data-label="Expires">@Stamp(l.Expiry)</td>
                             <td data-label="Items">@l.ItemCount</td>
                             <td data-label="Requests">
                                 @l.RequestCount

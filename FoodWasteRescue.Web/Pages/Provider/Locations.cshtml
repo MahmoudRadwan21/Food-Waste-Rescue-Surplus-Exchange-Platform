@@ -81,16 +81,18 @@
                     <input asp-for="Street" type="text" maxlength="150" autocomplete="off" />
                     <span asp-validation-for="Street" class="text-danger"></span>
                 </label>
-                <label class="field">
-                    Area
-                    <input asp-for="Area" type="text" maxlength="80" autocomplete="off" />
-                    <span asp-validation-for="Area" class="text-danger"></span>
-                </label>
-                <label class="field">
-                    City
-                    <input asp-for="City" type="text" maxlength="80" autocomplete="off" />
-                    <span asp-validation-for="City" class="text-danger"></span>
-                </label>
+                <div class="field-pair">
+                    <label class="field">
+                        Area
+                        <input asp-for="Area" type="text" maxlength="80" autocomplete="off" />
+                        <span asp-validation-for="Area" class="text-danger"></span>
+                    </label>
+                    <label class="field">
+                        City
+                        <input asp-for="City" type="text" maxlength="80" autocomplete="off" />
+                        <span asp-validation-for="City" class="text-danger"></span>
+                    </label>
+                </div>
                 <label class="field">
                     Access notes (optional)
                     <textarea asp-for="AccessNotes" maxlength="255"></textarea>

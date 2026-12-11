@@ -882,3 +882,16 @@
 }
 
 .pv .rp-duo .table tbody tr:hover, .pv .rp-data .table tbody tr:hover { background: transparent; }
+@media (min-width: 721px) {
+  .pv td.cell-actions .row-actions { justify-content: flex-start; }
+}
+.pv .grid.split { align-items: start; }
+@media (min-width: 981px) and (min-height: 700px) {
+  .pv .grid.split > .card:last-child { position: sticky; top: 88px; }
+}
+.pv .field-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 480px) {
+  .pv .field-pair { grid-template-columns: 1fr; }
+}
+[data-theme] .pv .btn-danger:not(:hover):not(.confirm-ok) { color: var(--muted); }
+.pv .badge.done { background: var(--surface-2); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
