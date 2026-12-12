@@ -395,3 +395,21 @@
     if (button) window.print();
   });
 })();
+
+;(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const h = document.documentElement;
+  let bypass = false;
+  let last;
+  document.addEventListener('click', e => {
+    if (bypass || !document.startViewTransition || reduce.matches) return;
+    const btn = e.target.closest('[data-theme-toggle]');
+    if (!btn) return;
+    e.stopImmediatePropagation();
+    h.classList.add('theme-vt');
+    const t = document.startViewTransition(() => { bypass = true; btn.click(); bypass = false; });
+    last = t;
+    const done = () => { if (last === t) h.classList.remove('theme-vt'); };
+    t.finished.then(done, done);
+  }, true);
+})();
