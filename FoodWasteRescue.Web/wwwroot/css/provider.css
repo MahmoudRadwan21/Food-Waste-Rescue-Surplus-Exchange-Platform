@@ -67,7 +67,7 @@
   font: inherit;
   color: inherit;
   background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+  border: 1px solid var(--field-line);
   border-radius: 14px;
 }
 [data-theme="dark"] .pv input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: invert(1); }
@@ -898,7 +898,7 @@
 .pv .page-head p { text-wrap: balance; }
 .pv .filters .btn.is-empty { color: var(--muted); }
 .pv .list-search { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-.pv .list-search input[type="search"] { flex: 1 1 260px; min-width: 0; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; }
+.pv .list-search input[type="search"] { flex: 1 1 260px; min-width: 0; min-height: 40px; padding: 0 14px; border: 1px solid var(--field-line); border-radius: 12px; background: var(--surface-2); color: var(--ink); font: inherit; }
 .pv .list-search input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
 .pv .list-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .pv .list-search .btn { min-height: 40px; }
@@ -920,4 +920,5 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 @media screen and (min-width: 721px) {
   .pv .table td.cell-main { min-width: 11rem; }
 }
-
+.pv { --field-line: color-mix(in srgb, var(--muted) 50%, var(--surface)); }
+.pv .input, .pv input[type="text"], .pv input[type="email"], .pv input[type="password"], .pv input[type="number"], .pv input[type="date"], .pv input[type="time"], .pv select, .pv textarea, .pv .ui-select-trigger, .pv .ui-date-trigger { --line: var(--field-line); }
