@@ -13,10 +13,19 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 
+  let themeTransition;
   $$('[data-theme-toggle]').forEach(b => b.addEventListener('click', () => {
-    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    root.dataset.theme = next;
-    store.set('fwr-theme', next);
+    const apply = () => {
+      const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+      root.dataset.theme = next;
+      store.set('fwr-theme', next);
+    };
+    if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
+    root.classList.add('theme-vt');
+    const t = document.startViewTransition(apply);
+    themeTransition = t;
+    const done = () => { if (themeTransition === t) root.classList.remove('theme-vt'); };
+    t.finished.then(done, done);
   }));
 
   
