@@ -914,3 +914,9 @@
 @media (max-width: 640px) {
   .pv .table td > form:has(> .btn) { flex-wrap: wrap; }
 }
+
+html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); transition: background-color .3s, border-color .2s, box-shadow .2s; }
+
+@media screen and (min-width: 721px) {
+  .pv .table td.cell-main { min-width: 11rem; }
+}
