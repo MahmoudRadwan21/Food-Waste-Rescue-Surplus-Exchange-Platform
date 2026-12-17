@@ -11,6 +11,9 @@ namespace FoodWasteRescue.Web.Pages.Account;
 [Authorize]
 public class ProfileModel : PageModel
 {
+    public static readonly string[] ProviderTypes = { "Restaurant", "Supermarket", "Bakery", "Other" };
+    public static readonly string[] RecipientTypes = { "Charity", "Food Bank", "Community Organization" };
+
     private readonly Database _db;
 
     public ProfileModel(Database db)
@@ -22,6 +25,7 @@ public class ProfileModel : PageModel
     public string DisplayName { get; private set; } = "";
     public string Status { get; private set; } = "";
     public string Role { get; private set; } = "";
+    public string Number { get; private set; } = "";
     public DateTime CreatedAt { get; private set; }
 
     [BindProperty]
@@ -34,6 +38,18 @@ public class ProfileModel : PageModel
     [RegularExpression(@"^\+?[0-9\s\-]{7,20}$", ErrorMessage = "Enter a valid phone number.")]
     public string? Phone { get; set; }
 
+    [BindProperty]
+    public string? OrgName { get; set; }
+
+    [BindProperty]
+    public string? OrgType { get; set; }
+
+    [BindProperty]
+    public string? Contact { get; set; }
+
+    [BindProperty]
+    public string? Details { get; set; }
+
     public IActionResult OnGet()
     {
         return LoadDetails(fillForm: true) ? Page() : LocalRedirect("/");
@@ -42,6 +58,9 @@ public class ProfileModel : PageModel
     public IActionResult OnPost()
     {
         var userId = CurrentUserId();
+        var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+
+        ValidateDetails(role);
 
         if (ModelState.IsValid
             && _db.Scalar<int>(
@@ -58,11 +77,29 @@ public class ProfileModel : PageModel
         }
 
         var phone = string.IsNullOrWhiteSpace(Phone) ? (object)DBNull.Value : Phone.Trim();
+        var details = string.IsNullOrWhiteSpace(Details) ? (object)DBNull.Value : Details.Trim();
+
+        var detailsSql = role switch
+        {
+            "Provider" => "UPDATE Food_Provider SET business_name = @name, business_type = @type, description = @details WHERE user_id = @id;",
+            "Recipient" => "UPDATE Recipient_Organization SET organization_name = @name, organization_type = @type, contact_person = @contact, capacity_description = @details WHERE user_id = @id;",
+            "Administrator" => "UPDATE Administrator SET full_name = @name WHERE user_id = @id;",
+            _ => ""
+        };
+
+        var sql = "SET XACT_ABORT ON; BEGIN TRANSACTION; "
+                  + "UPDATE User_Account SET email = @email, phone = @phone WHERE user_id = @id; "
+                  + detailsSql
+                  + " COMMIT;";
 
         _db.Execute(
-            "UPDATE User_Account SET email = @email, phone = @phone WHERE user_id = @id",
+            sql,
             new SqlParameter("@email", Email.Trim()),
             new SqlParameter("@phone", phone),
+            new SqlParameter("@name", (object?)OrgName ?? DBNull.Value),
+            new SqlParameter("@type", (object?)OrgType ?? DBNull.Value),
+            new SqlParameter("@contact", (object?)Contact ?? DBNull.Value),
+            new SqlParameter("@details", details),
             new SqlParameter("@id", userId));
 
         TempData["Success"] = "Your profile was updated.";
@@ -72,6 +109,50 @@ public class ProfileModel : PageModel
     private int CurrentUserId()
     {
         return int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    }
+
+    private void ValidateDetails(string role)
+    {
+        OrgName = OrgName?.Trim();
+        Contact = Contact?.Trim();
+        Details = Details?.Trim();
+
+        switch (role)
+        {
+            case "Provider":
+                CheckText(nameof(OrgName), OrgName, 100, "Enter the business name.", true);
+                CheckType(ProviderTypes, "Choose the business type.");
+                CheckText(nameof(Details), Details, 500, "", false);
+                break;
+            case "Recipient":
+                CheckText(nameof(OrgName), OrgName, 120, "Enter the organization name.", true);
+                CheckType(RecipientTypes, "Choose the organization type.");
+                CheckText(nameof(Contact), Contact, 100, "Enter the contact person.", true);
+                CheckText(nameof(Details), Details, 500, "", false);
+                break;
+            case "Administrator":
+                CheckText(nameof(OrgName), OrgName, 100, "Enter your full name.", true);
+                break;
+        }
+    }
+
+    private void CheckText(string field, string? value, int max, string requiredMessage, bool required)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            if (required)
+                ModelState.AddModelError(field, requiredMessage);
+        }
+        else if (value.Length > max)
+        {
+            ModelState.AddModelError(field, $"Use at most {max} characters.");
+        }
+    }
+
+    private void CheckType(string[] allowed, string message)
+    {
+        if (OrgType is null || !allowed.Contains(OrgType))
+            ModelState.AddModelError(nameof(OrgType), message);
     }
 
     private bool LoadDetails(bool fillForm)
@@ -111,8 +192,52 @@ WHERE u.user_id = @id";
             Phone = row.Phone;
         }
 
+        LoadOrganization(fillForm);
         return true;
     }
 
+    private void LoadOrganization(bool fillForm)
+    {
+        OrgRow? org = null;
+        var id = new SqlParameter("@id", CurrentUserId());
+
+        if (Role == "Provider")
+        {
+            org = _db.Query(
+                "SELECT business_name, business_type, license_number, ISNULL(description, N'') FROM Food_Provider WHERE user_id = @id",
+                r => new OrgRow(r.GetString(0), r.GetString(1), r.GetString(2), "", r.GetString(3)),
+                id).FirstOrDefault();
+        }
+        else if (Role == "Recipient")
+        {
+            org = _db.Query(
+                "SELECT organization_name, organization_type, registration_number, contact_person, ISNULL(capacity_description, N'') FROM Recipient_Organization WHERE user_id = @id",
+                r => new OrgRow(r.GetString(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4)),
+                id).FirstOrDefault();
+        }
+        else if (Role == "Administrator")
+        {
+            org = _db.Query(
+                "SELECT full_name FROM Administrator WHERE user_id = @id",
+                r => new OrgRow(r.GetString(0), "", "", "", ""),
+                id).FirstOrDefault();
+        }
+
+        if (org is null)
+            return;
+
+        Number = org.Number;
+
+        if (fillForm)
+        {
+            OrgName = org.Name;
+            OrgType = org.Type;
+            Contact = org.Contact;
+            Details = org.Details;
+        }
+    }
+
     private record ProfileRow(string Username, string Email, string? Phone, string Status, DateTime CreatedAt, string DisplayName);
+
+    private record OrgRow(string Name, string Type, string Number, string Contact, string Details);
 }
