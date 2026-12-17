@@ -4,8 +4,13 @@ namespace FoodWasteRescue.Web.Data;
 
 public static class AdminSeeder
 {
-    public static void Seed(Database db)
+    public static void Seed(Database db, IConfiguration config)
     {
+        var password = config["Seed:AdminPassword"];
+
+        if (string.IsNullOrWhiteSpace(password))
+            return;
+
         const string sql = @"
 IF NOT EXISTS (SELECT 1 FROM Administrator)
 BEGIN
@@ -22,14 +27,19 @@ BEGIN
 END";
 
         db.Execute(sql,
-            new SqlParameter("@username", "admin"),
-            new SqlParameter("@email", "admin@foodwaste.local"),
-            new SqlParameter("@hash", PasswordHasher.Hash("Admin@123")),
+            new SqlParameter("@username", config["Seed:AdminUsername"] ?? "admin"),
+            new SqlParameter("@email", config["Seed:AdminEmail"] ?? "admin@foodwaste.local"),
+            new SqlParameter("@hash", PasswordHasher.Hash(password)),
             new SqlParameter("@fullName", "System Administrator"));
     }
 
-    public static void SeedDemoAccounts(Database db)
+    public static void SeedDemoAccounts(Database db, IConfiguration config)
     {
+        var password = config["Seed:DemoPassword"];
+
+        if (string.IsNullOrWhiteSpace(password))
+            return;
+
         const string providerSql = @"
 IF NOT EXISTS (SELECT 1 FROM User_Account WHERE username = 'provider1')
 BEGIN
@@ -62,7 +72,8 @@ BEGIN
     COMMIT;
 END";
 
-        db.Execute(providerSql, new SqlParameter("@hash", PasswordHasher.Hash("Test@1234")));
-        db.Execute(recipientSql, new SqlParameter("@hash", PasswordHasher.Hash("Test@1234")));
+        var hash = PasswordHasher.Hash(password);
+        db.Execute(providerSql, new SqlParameter("@hash", hash));
+        db.Execute(recipientSql, new SqlParameter("@hash", hash));
     }
 }
