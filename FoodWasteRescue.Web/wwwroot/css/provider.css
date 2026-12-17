@@ -934,7 +934,5 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .pv .rq-log li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .pv .rq-log li .sub { flex-basis: 100%; }
 .pv .table:has(.rq-log) td { vertical-align: top; }
-html[data-role="provider"] .role-chip { display: flex; align-items: center; align-self: stretch; gap: 10px; margin: 2px 8px 0 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; color: var(--side-muted); font-family: var(--font-display); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap; }
-html[data-role="provider"] .role-chip::before { content: ""; flex: none; width: 18px; height: 2px; border-radius: 2px; background: var(--accent); }
-html[data-role="provider"] .role-chip::after { content: ""; flex: 1; height: 1px; background: rgb(255 255 255 / .12); }
+html[data-role="provider"] .role-chip { display: block; align-self: flex-start; margin: -20px 0 2px 58px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; color: var(--side-muted); font-family: var(--font-display); font-size: 10.5px; font-weight: 600; line-height: 1; letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; }
 html[data-role="provider"] .role-chip i { display: none; }
