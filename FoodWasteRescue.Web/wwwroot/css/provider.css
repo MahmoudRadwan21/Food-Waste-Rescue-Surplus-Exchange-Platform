@@ -922,3 +922,9 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 }
 .pv { --field-line: color-mix(in srgb, var(--muted) 50%, var(--surface)); }
 .pv .input, .pv input[type="text"], .pv input[type="email"], .pv input[type="password"], .pv input[type="number"], .pv input[type="date"], .pv input[type="time"], .pv select, .pv textarea, .pv .ui-select-trigger, .pv .ui-date-trigger { --line: var(--field-line); }
+
+.pv .cp-form { display: grid; gap: 16px; }
+.pv .cp-row { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.pv .cp-form .btn { justify-self: start; }
+.pv .ui-select-group { padding: 10px 12px 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); list-style: none; pointer-events: none; }
+.pv .ui-select-group:not(:first-child) { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
