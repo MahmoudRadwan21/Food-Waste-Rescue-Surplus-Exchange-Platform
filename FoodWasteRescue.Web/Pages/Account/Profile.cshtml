@@ -30,7 +30,7 @@
 
                     <label class="field">
                         Business type
-                        <select asp-for="OrgType">
+                        <select asp-for="OrgType" data-ui-select>
                             @foreach (var t in ProfileModel.ProviderTypes)
                             {
                                 <option>@t</option>
@@ -60,7 +60,7 @@
 
                     <label class="field">
                         Organization type
-                        <select asp-for="OrgType">
+                        <select asp-for="OrgType" data-ui-select>
                             @foreach (var t in ProfileModel.RecipientTypes)
                             {
                                 <option>@t</option>
