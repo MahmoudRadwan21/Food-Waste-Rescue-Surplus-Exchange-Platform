@@ -27,7 +27,7 @@ SELECT
  (SELECT COUNT(*) FROM Scheduled_Collection WHERE collection_status = 'Completed'),
  (SELECT COUNT(*) FROM User_Notification WHERE user_id = @admin AND is_read = 0)",
             r => new int[] { r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5) },
-            new Microsoft.Data.SqlClient.SqlParameter("@admin", int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!))).First();
+            new Microsoft.Data.SqlClient.SqlParameter("@admin", User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value)).First();
         OpenComplaints = stats[0]; TotalComplaints = stats[1]; ActiveListings = stats[2];
         PendingRequests = stats[3]; CompletedCollections = stats[4]; UnreadNotifications = stats[5];
 
