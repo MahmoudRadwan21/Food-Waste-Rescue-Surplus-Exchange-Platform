@@ -1,0 +1,109 @@
+
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Users.IndexModel
+@{
+    ViewData["Title"] = "Users Management";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Users Management</h1>
+        <p>View and manage registered platform users.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2>All Users</h2>
+        <span>@Model.Users.Count users</span>
+    </div>
+
+    @if (Model.Users.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No users found</h3>
+            <p>Registered users will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var user in Model.Users)
+                {
+                    <tr>
+                        <td>
+                            <strong>@user.DisplayName</strong>
+                            <small>#@user.Id</small>
+                        </td>
+                        <td>@user.Username</td>
+                        <td>@user.Email</td>
+                        <td>@(user.Phone ?? "—")</td>
+                        <td>@user.Role</td>
+                        <td>
+                            <span class="status-badge">@user.Status</span>
+                        </td>
+                        <td>@user.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            @if (user.Role != "Administrator")
+                            {
+                                @if (user.Status == "Active")
+                                {
+                                    <form method="post" asp-page-handler="Suspend">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="btn btn-danger"
+                                                onclick="return confirm('Suspend this user?');">
+                                            Suspend
+                                        </button>
+                                    </form>
+                                }
+                                else if (user.Status == "Suspended")
+                                {
+                                    <form method="post" asp-page-handler="Activate">
+                                        <input type="hidden" name="userId" value="@user.Id" />
+                                        <button type="submit" class="btn btn-success"
+                                                onclick="return confirm('Activate this user?');">
+                                            Activate
+                                        </button>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            }
+                            else
+                            {
+                                <span>Protected</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

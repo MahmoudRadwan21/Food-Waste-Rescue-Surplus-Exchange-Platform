@@ -1,0 +1,93 @@
+
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Approvals.IndexModel
+@{
+    ViewData["Title"] = "Account Approvals";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Account Approvals</h1>
+        <p>Review and manage pending provider and recipient accounts.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">@TempData["Success"]</div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">@TempData["Error"]</div>
+}
+
+<div class="card">
+    <div class="card-header">
+        <h2>Pending Accounts</h2>
+        <span>@Model.Accounts.Count pending</span>
+    </div>
+
+    @if (Model.Accounts.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No pending accounts</h3>
+            <p>There are no accounts waiting for approval.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Account</th>
+                        <th>Type</th>
+                        <th>Category</th>
+                        <th>Username</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var account in Model.Accounts)
+                {
+                    <tr>
+                        <td>
+                            <strong>@account.DisplayName</strong>
+                            <small>#@account.UserId</small>
+                        </td>
+                        <td>@account.AccountType</td>
+                        <td>@account.Category</td>
+                        <td>@account.Username</td>
+                        <td>@account.Email</td>
+                        <td>@(account.Phone ?? "—")</td>
+                        <td>@account.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td>
+                            <div class="action-group">
+                                <form method="post" asp-page-handler="Approve">
+                                    <input type="hidden" name="userId" value="@account.UserId" />
+                                    <button type="submit" class="btn btn-success"
+                                            onclick="return confirm('Approve this account?');">
+                                        Approve
+                                    </button>
+                                </form>
+
+                                <form method="post" asp-page-handler="Reject">
+                                    <input type="hidden" name="userId" value="@account.UserId" />
+                                    <button type="submit" class="btn btn-danger"
+                                            onclick="return confirm('Reject this account?');">
+                                        Reject
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
