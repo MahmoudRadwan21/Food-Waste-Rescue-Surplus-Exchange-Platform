@@ -113,6 +113,17 @@ public class DetailsModel : PageModel
                 Opt(r, 7)),
             new SqlParameter("@id", Id));
 
+        Timeline = _db.Query(
+                @"SELECT s.request_id, s.new_status, s.changed_at, s.note
+                  FROM Request_Status_Log s
+                  JOIN Collection_Request r ON r.request_id = s.request_id
+                  WHERE r.listing_id = @id
+                  ORDER BY s.request_id, s.log_no",
+                r => new StepView(r.GetInt32(0), r.GetString(1), r.GetDateTime(2), Opt(r, 3)),
+                new SqlParameter("@id", Id))
+            .GroupBy(x => x.RequestId)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         return Page();
     }
 
@@ -145,6 +156,22 @@ public class DetailsModel : PageModel
     }
 
     private static string? Opt(SqlDataReader r, int i) => r.IsDBNull(i) ? null : r.GetString(i);
+
+    public Dictionary<int, List<StepView>> Timeline { get; private set; } = new();
+
+    public static string Elapsed(DateTime from, DateTime to)
+    {
+        var d = (to - from).Duration();
+        if (d.TotalMinutes < 1) return "less than a minute";
+        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes} min";
+        if (d.TotalHours < 24)
+        {
+            var h = (int)d.TotalHours;
+            return d.Minutes == 0 ? $"{h} h" : $"{h} h {d.Minutes} min";
+        }
+        var days = (int)d.TotalDays;
+        return days == 1 ? "1 day" : $"{days} days";
+    }
 
     public static string Stamp(DateTime value, DateTime now)
     {
@@ -200,6 +227,8 @@ public class DetailsModel : PageModel
     }
 
     public record ItemView(int No, string Name, decimal Quantity, string Unit, string Category, string? Allergens);
+
+    public record StepView(int RequestId, string Status, DateTime At, string? Note);
 
     public record RequestView(
         int Id,

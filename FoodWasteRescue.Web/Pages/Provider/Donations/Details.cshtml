@@ -214,6 +214,30 @@
                                     {
                                         <span class="sub">@req.Contact</span>
                                     }
+                                    @if (Model.Timeline.TryGetValue(req.Id, out var history))
+                                    {
+                                        <details class="rq-log">
+                                            <summary>History (@history.Count)</summary>
+                                            <ol>
+                                                @for (var i = 0; i < history.Count; i++)
+                                                {
+                                                    var step = history[i];
+                                                    <li>
+                                                        <span class="@RequestBadge(step.Status)">@step.Status</span>
+                                                        <span class="muted">@DetailsModel.Stamp(step.At, l.Now)</span>
+                                                        @if (i > 0)
+                                                        {
+                                                            <span class="sub">after @DetailsModel.Elapsed(history[i - 1].At, step.At)</span>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(step.Note))
+                                                        {
+                                                            <span class="sub">@step.Note</span>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ol>
+                                        </details>
+                                    }
                                 </td>
                                 <td data-label="Status"><span class="@RequestBadge(req.Status)">@req.Status</span></td>
                                 <td class="muted nowrap" data-label="Requested">@DetailsModel.Stamp(req.Requested, l.Now)</td>

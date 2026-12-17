@@ -928,3 +928,8 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .pv .cp-form .btn { justify-self: start; }
 .pv .ui-select-group { padding: 10px 12px 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); list-style: none; pointer-events: none; }
 .pv .ui-select-group:not(:first-child) { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pv .rq-log { margin-top: 6px; font-size: 13.5px; }
+.pv .rq-log summary { cursor: pointer; width: fit-content; color: var(--accent-text); font-weight: 600; }
+.pv .rq-log ol { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
+.pv .rq-log li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pv .rq-log li .sub { flex-basis: 100%; }
