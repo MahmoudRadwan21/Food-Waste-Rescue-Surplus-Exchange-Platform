@@ -1,5 +1,6 @@
 @page
 @model RequestsModel
+<partial name="_RcptStyles" />
 @{ ViewData["Title"] = "Pickup requests"; }
 
 <div class="page-head"><div><h1>Pickup requests</h1><p>Accept or reject requests, then confirm the handover.</p></div></div>
@@ -59,7 +60,7 @@
                         <td>@c.Organization</td>
                         <td>@c.Time.ToString("dd MMM HH:mm")</td>
                         <td><span class="badge @tone">@c.Status</span></td>
-                        <td>@(c.Rating is null ? "-" : $"{c.Rating}/5 {c.Comment}")</td>
+                        <td>@if (c.Rating is null) { <span class="muted">-</span> } else { <partial name="_Stars" model="c.Rating" /> <span class="muted">@c.Comment</span> }</td>
                         <td>
                             @if (c.Status == "Scheduled")
                             {
