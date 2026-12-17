@@ -836,7 +836,7 @@
 
 .pv .rp-numbers .rp-trend { display: block; margin-top: 6px; line-height: 1.35; }
 .pv .rp-numbers .rp-trend b { white-space: nowrap; }
-.pv .rp-numbers .rp-vs { display: block; margin-top: 1px; font-weight: 400; color: var(--muted); }
+.pv .rp-numbers .rp-vs { display: block; margin-top: 1px; font-weight: 400; color: var(--muted); text-wrap: balance; }
 
 @media screen and (min-width: 721px) {
   .pv .rp-duo .table-wrap { margin: 0; }
@@ -915,10 +915,16 @@
   .pv .table td > form:has(> .btn) { flex-wrap: wrap; }
 }
 
-html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); transition: background-color .3s, border-color .2s, box-shadow .2s; }
+html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); transition: background-color .3s, border-color .2s, box-shadow .2s; }
 
 @media screen and (min-width: 721px) {
   .pv .table td.cell-main { min-width: 11rem; }
 }
 .pv { --field-line: color-mix(in srgb, var(--muted) 50%, var(--surface)); }
 .pv .input, .pv input[type="text"], .pv input[type="email"], .pv input[type="password"], .pv input[type="number"], .pv input[type="date"], .pv input[type="time"], .pv select, .pv textarea, .pv .ui-select-trigger, .pv .ui-date-trigger { --line: var(--field-line); }
+
+.pv .cp-form { display: grid; gap: 16px; }
+.pv .cp-row { display: grid; gap: 16px; align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.pv .cp-form .btn { justify-self: start; }
+.pv .ui-select-group { padding: 10px 12px 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); list-style: none; pointer-events: none; }
+.pv .ui-select-group:not(:first-child) { margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line); }

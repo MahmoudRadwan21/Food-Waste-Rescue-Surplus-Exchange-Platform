@@ -89,7 +89,19 @@
 
     function build() {
       menu.textContent = '';
+      const nodes = [];
+      let group = null;
       items = Array.from(select.options).map((option, index) => {
+        const parent = option.parentElement;
+        const inGroup = parent.tagName === 'OPTGROUP';
+        if (inGroup && parent !== group) {
+          const heading = document.createElement('li');
+          heading.className = 'ui-select-group';
+          heading.setAttribute('role', 'presentation');
+          heading.textContent = parent.label;
+          nodes.push(heading);
+        }
+        group = inGroup ? parent : null;
         const li = document.createElement('li');
         li.id = id + '-o' + index;
         li.dataset.index = String(index);
@@ -98,9 +110,10 @@
         li.setAttribute('aria-selected', String(index === select.selectedIndex));
         if (option.disabled) li.setAttribute('aria-disabled', 'true');
         li.textContent = option.text;
+        nodes.push(li);
         return li;
       });
-      menu.append(...items);
+      menu.append(...nodes);
     }
 
     function setActive(index) {
