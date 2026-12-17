@@ -126,7 +126,8 @@ SELECT f.listing_id, f.title, l.location_name, f.listing_status,
        (SELECT COUNT(*) FROM Listing_Food_Item i WHERE i.listing_id = f.listing_id) AS item_count,
        (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id) AS request_count,
        (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id AND r.request_status = 'Pending') AS pending_count,
-       CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 1 ELSE 0 END AS past_expiry
+       CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 1 ELSE 0 END AS past_expiry,
+       SYSDATETIME() AS now_db
 FROM Food_Listing f
 JOIN Pickup_Location l ON l.location_id = f.location_id
 WHERE f.provider_id = @p
@@ -147,7 +148,8 @@ ORDER BY f.created_at DESC";
                 r.GetInt32(7),
                 r.GetInt32(8),
                 r.GetInt32(9),
-                r.GetInt32(10) == 1),
+                r.GetInt32(10) == 1,
+                r.GetDateTime(11)),
             pid,
             statusParam,
             queryParam);
@@ -170,5 +172,6 @@ ORDER BY f.created_at DESC";
         int ItemCount,
         int RequestCount,
         int PendingCount,
-        bool PastExpiry);
+        bool PastExpiry,
+        DateTime Now);
 }
