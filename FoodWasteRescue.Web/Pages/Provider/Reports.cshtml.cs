@@ -147,13 +147,16 @@ public class ReportsModel : PageModel
     {
         if (now == 0 && before == 0) return null;
         var diff = now - before;
-        if (diff == 0) return new Trend("same", "No change", Span);
+        var basis = "vs " + Qty(before) + " in the previous " + Span + " months";
+        if (diff == 0) return new Trend("same", "No change", basis);
         var sign = diff > 0 ? "+" : "\u2212";
         var amount = sign + Qty(Math.Abs(diff));
-        if (before == 0) return new Trend("up", amount + " new", Span);
+        if (before == 0) return new Trend("up", amount + " new", basis);
         var pct = Math.Round(100.0 * (double)(Math.Abs(diff) / before), MidpointRounding.AwayFromZero)
             .ToString("0", CultureInfo.InvariantCulture);
-        return new Trend(diff > 0 ? "up" : "down", amount + " (" + sign + pct + "%)", Span);
+        var dir = diff > 0 ? "up" : "down";
+        if (before < 10) return new Trend(dir, amount, basis);
+        return new Trend(dir, amount + " (" + sign + pct + "%)", basis);
     }
 
     public static string Height(int value, int top) =>
@@ -347,6 +350,7 @@ ORDER BY f.feedback_date DESC, f.feedback_id DESC";
     {
         public string Label => Month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
         public string ShortLabel => Month.ToString("MMM", CultureInfo.InvariantCulture);
+        public bool IsCurrent => Month.Year == DateTime.Now.Year && Month.Month == DateTime.Now.Month;
     }
     public record OrganizationRow(string Name, int Completed);
     public record CategoryRow(string Category, string Unit, decimal Quantity);
@@ -354,5 +358,5 @@ ORDER BY f.feedback_date DESC, f.feedback_id DESC";
     public record FunnelTotals(int Listed, int Requested, int Accepted, int Collected, int Expired, int Missed);
     public record StarRow(int Stars, int Count);
     public record CommentRow(string Organization, int Rating, string Text);
-    public record Trend(string Direction, string Text, int Months);
+    public record Trend(string Direction, string Text, string Basis);
 }

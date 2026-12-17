@@ -132,7 +132,7 @@
                                     @if (m.Completed > 0) { <span class="rp-val">@m.Completed</span> }
                                 </span>
                             </div>
-                            <div class="rp-m">@m.ShortLabel</div>
+                            <div class="rp-m">@(m.IsCurrent ? m.ShortLabel + "*" : m.ShortLabel)</div>
                             <div class="rp-tip @tipSide" aria-hidden="true">
                                 <strong>@m.Label</strong>
                                 <dl>
@@ -150,7 +150,12 @@
         {
             <p class="rp-note">No requests or collections in the last @span months.</p>
         }
-        <details class="rp-data">
+        @if (Model.HasActivity)
+            {
+                var best = months.OrderByDescending(m => m.Requests).ThenByDescending(m => m.Month).First();
+                <p class="rp-note">Busiest month: @best.Label, with @best.Requests @(best.Requests == 1 ? "request" : "requests") received and @best.Completed @(best.Completed == 1 ? "collection" : "collections") completed.@(months.Any(m => m.IsCurrent) ? " The month marked * is still in progress." : "")</p>
+            }
+            <details class="rp-data">
             <summary>View as table</summary>
             <div class="table-wrap">
                 <table class="table rp-num">
