@@ -1,0 +1,46 @@
+@page
+@model VerifyModel
+@{
+    ViewData["Title"] = "Verify sign-in";
+}
+
+<div class="auth-center">
+    <div class="auth-box">
+        <div class="page-head">
+            <div>
+                <h1>Verify it's you</h1>
+                <p>Enter the 6-digit code sent to the administrator contact. It expires in 5 minutes.</p>
+            </div>
+        </div>
+
+        <section class="card">
+            @if (Model.Notice is not null)
+            {
+                <div class="alert alert-success">@Model.Notice</div>
+            }
+
+            <form method="post">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                <div style="display:grid; gap:16px">
+                    <label class="field">
+                        Verification code
+                        <input asp-for="Code" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" autofocus />
+                        <span asp-validation-for="Code" class="text-danger"></span>
+                    </label>
+
+                    <button class="btn btn-primary" type="submit" data-busy>Verify and sign in</button>
+                </div>
+            </form>
+
+            <div style="display:flex; gap:12px; margin-top:16px">
+                <form method="post" asp-page-handler="Resend">
+                    <button class="btn" type="submit">Send a new code</button>
+                </form>
+                <form method="post" asp-page-handler="Cancel">
+                    <button class="btn" type="submit">Cancel</button>
+                </form>
+            </div>
+        </section>
+    </div>
+</div>

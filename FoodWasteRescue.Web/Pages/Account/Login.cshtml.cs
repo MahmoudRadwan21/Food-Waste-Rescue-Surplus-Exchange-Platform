@@ -12,10 +12,12 @@ namespace FoodWasteRescue.Web.Pages.Account;
 public class LoginModel : PageModel
 {
     private readonly Database _db;
+    private readonly OtpService _otp;
 
-    public LoginModel(Database db)
+    public LoginModel(Database db, OtpService otp)
     {
         _db = db;
+        _otp = otp;
     }
 
     [BindProperty]
@@ -88,6 +90,16 @@ WHERE u.username = @id OR u.email = @id";
             return Page();
         }
 
+        if (user.Role == "Administrator")
+        {
+            _otp.Issue(user.UserId);
+            TempData["2fa_user"] = user.UserId;
+            TempData["2fa_tries"] = 0;
+            if (!string.IsNullOrEmpty(ReturnUrl) && Url.IsLocalUrl(ReturnUrl))
+                TempData["2fa_return"] = ReturnUrl;
+            return RedirectToPage("Verify");
+        }
+
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
@@ -105,7 +117,6 @@ WHERE u.username = @id OR u.email = @id";
 
         return LocalRedirect(user.Role switch
         {
-            "Administrator" => "/Admin",
             "Provider" => "/Provider",
             _ => "/Recipient"
         });

@@ -12,6 +12,7 @@ builder.Services.AddRazorPages(options =>
 });
 
 builder.Services.AddSingleton<Database>();
+builder.Services.AddSingleton<OtpService>();
 
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
