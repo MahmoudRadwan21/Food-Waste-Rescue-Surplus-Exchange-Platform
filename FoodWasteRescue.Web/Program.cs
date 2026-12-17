@@ -40,6 +40,7 @@ if (!app.Environment.IsDevelopment())
 
     app.UseHsts();
 }
+app.UseStatusCodePagesWithReExecute("/StatusCode", "?code={0}");
 
 app.UseHttpsRedirection();
 
