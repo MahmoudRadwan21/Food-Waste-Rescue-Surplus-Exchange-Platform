@@ -20,7 +20,7 @@
                 <div style="display:grid; gap:18px">
                     <label class="field">
                         I am a
-                        <select asp-for="AccountType">
+                        <select asp-for="AccountType" data-ui-select>
                             <option value="Provider">Food provider (restaurant, bakery, supermarket)</option>
                             <option value="Recipient">Recipient organization (charity, food bank)</option>
                         </select>
@@ -78,7 +78,7 @@
                         </label>
                         <label class="field">
                             Business type
-                            <select asp-for="BusinessType">
+                            <select asp-for="BusinessType" data-ui-select>
                                 <option value="">Choose...</option>
                                 <option>Restaurant</option>
                                 <option>Supermarket</option>
@@ -107,7 +107,7 @@
                         </label>
                         <label class="field">
                             Organization type
-                            <select asp-for="OrganizationType">
+                            <select asp-for="OrganizationType" data-ui-select>
                                 <option value="">Choose...</option>
                                 <option>Charity</option>
                                 <option>Food Bank</option>

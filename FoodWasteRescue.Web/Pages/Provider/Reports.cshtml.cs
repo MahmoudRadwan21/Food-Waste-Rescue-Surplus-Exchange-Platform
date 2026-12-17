@@ -26,6 +26,7 @@ public class ReportsModel : PageModel
     public KgTotals Kg { get; private set; } = new(0, 0);
     public double? MedianSeconds { get; private set; }
     public bool OtherUnits { get; private set; }
+    public decimal Meals { get; private set; }
     public List<MonthRow> Months { get; private set; } = new();
     public List<OrganizationRow> Organizations { get; private set; } = new();
     public List<CategoryLine> Categories { get; private set; } = new();
@@ -45,7 +46,9 @@ public class ReportsModel : PageModel
         ? "No ratings yet"
         : Collections.AvgRating.Value.ToString("0.0", CultureInfo.InvariantCulture);
 
-    public string KgText => Qty(Kg.Current);
+    public string KgText => Compact(Kg.Current);
+
+    public string? KgTitle => KgText == Full(Kg.Current) ? null : Full(Kg.Current) + " kg";
 
     public Trend? ReceivedDelta => Delta(Requests.Received, Requests.PreviousReceived);
 
@@ -88,6 +91,8 @@ public class ReportsModel : PageModel
         Kg = _db.Query(KgSql,
             r => new KgTotals(r.GetDecimal(0), r.GetDecimal(1)),
             Args()).First();
+
+        Meals = _db.Query(MealsSql, r => r.GetDecimal(0), Args()).First();
 
         Funnel = _db.Query(FunnelSql,
             r => new FunnelTotals(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5)),
@@ -147,19 +152,34 @@ public class ReportsModel : PageModel
     {
         if (now == 0 && before == 0) return null;
         var diff = now - before;
-        if (diff == 0) return new Trend("same", "No change", Span);
+        var basis = before == 0
+            ? "None in the previous " + Span + " months"
+            : "vs " + Compact(before) + " in the previous " + Span + " months";
+        if (diff == 0) return new Trend("same", "No change", basis);
         var sign = diff > 0 ? "+" : "\u2212";
-        var amount = sign + Qty(Math.Abs(diff));
-        if (before == 0) return new Trend("up", amount + " new", Span);
+        var amount = sign + Compact(Math.Abs(diff));
+        if (before == 0) return new Trend("up", amount + " new", basis);
         var pct = Math.Round(100.0 * (double)(Math.Abs(diff) / before), MidpointRounding.AwayFromZero)
             .ToString("0", CultureInfo.InvariantCulture);
-        return new Trend(diff > 0 ? "up" : "down", amount + " (" + sign + pct + "%)", Span);
+        var dir = diff > 0 ? "up" : "down";
+        if (before < 10) return new Trend(dir, amount, basis);
+        return new Trend(dir, amount + " (" + sign + pct + "%)", basis);
     }
 
     public static string Height(int value, int top) =>
         value <= 0 ? "0" : Math.Max(2.0, 100.0 * value / top).ToString("0.##", CultureInfo.InvariantCulture);
 
     public static string Qty(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public static string Full(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture);
+
+    public static string Compact(decimal value)
+    {
+        var abs = Math.Abs(value);
+        if (abs >= 999950m) return (value / 1000000m).ToString("0.##", CultureInfo.InvariantCulture) + "M";
+        if (abs >= 10000m) return (value / 1000m).ToString("0.#", CultureInfo.InvariantCulture) + "K";
+        return Full(value);
+    }
 
     public static string Percent(int part, int whole) =>
         Math.Round(100.0 * part / whole, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "%";
@@ -240,6 +260,15 @@ JOIN Food_Listing l ON l.listing_id = r.listing_id
 JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
 WHERE l.provider_id = @p AND c.collection_status = 'Completed'
   AND i.unit = 'kg' AND c.scheduled_time >= @prev";
+
+    private const string MealsSql = Range + @"
+SELECT ISNULL(SUM(i.quantity), 0)
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
+WHERE l.provider_id = @p AND c.collection_status = 'Completed'
+  AND i.unit = 'meal' AND c.scheduled_time >= @from";
 
     private const string MonthsSql = @"
 WITH m AS (
@@ -347,6 +376,7 @@ ORDER BY f.feedback_date DESC, f.feedback_id DESC";
     {
         public string Label => Month.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
         public string ShortLabel => Month.ToString("MMM", CultureInfo.InvariantCulture);
+        public bool IsCurrent => Month.Year == DateTime.Now.Year && Month.Month == DateTime.Now.Month;
     }
     public record OrganizationRow(string Name, int Completed);
     public record CategoryRow(string Category, string Unit, decimal Quantity);
@@ -354,5 +384,5 @@ ORDER BY f.feedback_date DESC, f.feedback_id DESC";
     public record FunnelTotals(int Listed, int Requested, int Accepted, int Collected, int Expired, int Missed);
     public record StarRow(int Stars, int Count);
     public record CommentRow(string Organization, int Rating, string Text);
-    public record Trend(string Direction, string Text, int Months);
+    public record Trend(string Direction, string Text, string Basis);
 }

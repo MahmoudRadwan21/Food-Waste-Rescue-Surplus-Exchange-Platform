@@ -26,6 +26,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>@ViewData["Title"] - FoodWasteRescue</title>
+    <link rel="icon" type="image/svg+xml" href="~/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet" />
@@ -46,9 +47,9 @@
 
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
         <div class="side-glow"></div>
-        <a class="brand" href="/">
-            <span class="logo"><svg viewBox="0 0 24 24"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14" /><path d="M5 19c3-5 6-8 10-10" /></svg></span>
-            <span class="brand-text">FoodWaste<b>Rescue</b></span>
+        <a class="brand" href="/" aria-label="Food Waste Rescue, home">
+            <span class="logo"><svg viewBox="4 4 56 56" aria-hidden="true"><path d="M47.56 42.9A19 19 0 1 1 47.56 21.1" fill="none" stroke="currentColor" stroke-width="8" transform="translate(-2 0)" /><path d="M52 16V36A20 20 0 0 1 32 56A20 20 0 0 1 12 36A20 20 0 0 1 32 16Z" fill="currentColor" stroke="none" transform="translate(51.8 32) scale(.34) translate(-32 -36)" /></svg></span>
+            <span class="brand-text"><span class="bt-top">Food <s>Waste</s></span><span class="bt-big">Rescue</span></span>
         </a>
         <div class="role-chip"><i></i><span>@roleLabel</span></div>
 
@@ -101,6 +102,7 @@
                             <div class="menu-head"><div><strong>@name</strong><small class="muted">@role</small></div></div>
                             <a class="menu-item" href="/Account/Profile">Profile</a>
                             <a class="menu-item" href="/Account/ChangePassword">Change password</a>
+                            <a class="menu-item" href="/Privacy">Privacy policy</a>
                             <form method="post" action="/Account/Logout">
                                 @Html.AntiForgeryToken()
                                 <button class="menu-item danger" type="submit">Sign out</button>
@@ -115,7 +117,12 @@
             @RenderBody()
         </main>
 
-        <footer class="foot"><span>FoodWasteRescue</span><span>Good food belongs on a plate, not in a bin.</span></footer>
+        @if (role == "guest")
+        {
+            <footer class="foot"><span class="foot-brand"><span class="foot-logo" aria-hidden="true">
+<svg viewBox="4 4 56 56" aria-hidden="true"><path d="M47.56 42.9A19 19 0 1 1 47.56 21.1" fill="none" stroke="currentColor" stroke-width="8" transform="translate(-2 0)" /><path d="M52 16V36A20 20 0 0 1 32 56A20 20 0 0 1 12 36A20 20 0 0 1 32 16Z" fill="currentColor" stroke="none" transform="translate(51.8 32) scale(.34) translate(-32 -36)" /></svg>
+</span>&copy; @DateTime.Now.Year Food Waste Rescue</span><a class="foot-link" href="/Privacy" style="margin-left:16px">Privacy policy</a></footer>
+        }
     </div>
 </div>
 
@@ -135,6 +142,7 @@
 </dialog>
 
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/ui-select.js" asp-append-version="true"></script>
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

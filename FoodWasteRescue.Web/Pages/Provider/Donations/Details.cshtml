@@ -2,6 +2,7 @@
 @model DetailsModel
 @{
     var l = Model.Listing;
+    var statusLabel = l.PastExpiry ? "Expired" : l.Status;
     ViewData["Title"] = l.Title;
     string BadgeClass(string s) => s switch
     {
@@ -30,18 +31,14 @@
     <div>
         <h1 class="dt-title">@l.Title</h1>
         <div class="dt-meta">
-            <span class="@BadgeClass(l.Status)">@l.Status</span>
-            @if (l.PastExpiry)
-            {
-                <span class="badge warn">Past expiry</span>
-            }
+            <span class="@BadgeClass(statusLabel)">@statusLabel</span>
             <span class="muted">Added @DetailsModel.Stamp(l.Created, l.Now)</span>
         </div>
     </div>
     <div class="dt-actions">
         @if (Model.CanEdit)
         {
-            <a class="btn btn-primary" href="/Provider/Donations/Edit?id=@Model.Id">Edit</a>
+            <a class="btn @(l.PastExpiry ? "btn-ghost" : "btn-primary")" href="/Provider/Donations/Edit?id=@Model.Id">Edit</a>
         }
         else
         {
@@ -49,7 +46,7 @@
         }
         @if (l.Status != "Removed")
         {
-            <a class="btn @(Model.CanEdit ? "btn-ghost" : "btn-primary")" href="/Provider/Donations/Create?copyFrom=@Model.Id">Post again</a>
+            <a class="btn @(Model.CanEdit && !l.PastExpiry ? "btn-ghost" : "btn-primary")" href="/Provider/Donations/Create?copyFrom=@Model.Id">Post again</a>
         }
         @if (Model.CanDelete)
         {
@@ -69,11 +66,11 @@
     <div class="dt-why">
         @if (Model.EditBlockedReason is not null)
         {
-            <p>Edit is off. @Model.EditBlockedReason</p>
+            <p>@Model.EditBlockedReason</p>
         }
         @if (Model.DeleteBlockedReason is not null)
         {
-            <p>Delete is off. @Model.DeleteBlockedReason</p>
+            <p>@Model.DeleteBlockedReason</p>
         }
     </div>
 }
@@ -156,7 +153,7 @@
                         {
                             <tr>
                                 <td class="cell-main wrap-anywhere"><strong>@item.Name</strong></td>
-                                <td class="nowrap" data-label="Quantity">@DetailsModel.Qty(item.Quantity) @item.Unit</td>
+                                <td class="nowrap" data-label="Quantity">@DetailsModel.Qty(item.Quantity) @DetailsModel.UnitLabel(item.Quantity, item.Unit)</td>
                                 <td data-label="Category">@item.Category</td>
                                 <td class="wrap-anywhere" data-label="Allergen notes">
                                     @if (string.IsNullOrWhiteSpace(item.Allergens))
@@ -213,6 +210,30 @@
                                     @if (!string.IsNullOrWhiteSpace(req.Contact))
                                     {
                                         <span class="sub">@req.Contact</span>
+                                    }
+                                    @if (Model.Timeline.TryGetValue(req.Id, out var history))
+                                    {
+                                        <details class="rq-log">
+                                            <summary>History (@history.Count)</summary>
+                                            <ol>
+                                                @for (var i = 0; i < history.Count; i++)
+                                                {
+                                                    var step = history[i];
+                                                    <li>
+                                                        <span class="@RequestBadge(step.Status)">@step.Status</span>
+                                                        <span class="muted">@DetailsModel.Stamp(step.At, l.Now)</span>
+                                                        @if (i > 0)
+                                                        {
+                                                            <span class="sub">after @DetailsModel.Elapsed(history[i - 1].At, step.At)</span>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(step.Note))
+                                                        {
+                                                            <span class="sub">@step.Note</span>
+                                                        }
+                                                    </li>
+                                                }
+                                            </ol>
+                                        </details>
                                     }
                                 </td>
                                 <td data-label="Status"><span class="@RequestBadge(req.Status)">@req.Status</span></td>

@@ -121,16 +121,17 @@ ORDER BY s";
         };
 
         const string sql = @"
-SELECT f.listing_id, f.title, l.location_name, f.listing_status,
+SELECT f.listing_id, f.title, l.location_name, e.st,
        f.pickup_window_start, f.pickup_window_end, f.expiry_date,
        (SELECT COUNT(*) FROM Listing_Food_Item i WHERE i.listing_id = f.listing_id) AS item_count,
        (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id) AS request_count,
        (SELECT COUNT(*) FROM Collection_Request r WHERE r.listing_id = f.listing_id AND r.request_status = 'Pending') AS pending_count,
-       CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 1 ELSE 0 END AS past_expiry
+       SYSDATETIME() AS now_db
 FROM Food_Listing f
 JOIN Pickup_Location l ON l.location_id = f.location_id
+CROSS APPLY (SELECT CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 'Expired' ELSE f.listing_status END AS st) e
 WHERE f.provider_id = @p
-  AND (@status IS NULL OR f.listing_status = @status)
+  AND (@status IS NULL OR e.st = @status)
   AND (@q IS NULL OR f.title LIKE @q ESCAPE '\' OR l.location_name LIKE @q ESCAPE '\')
 ORDER BY f.created_at DESC";
 
@@ -147,13 +148,13 @@ ORDER BY f.created_at DESC";
                 r.GetInt32(7),
                 r.GetInt32(8),
                 r.GetInt32(9),
-                r.GetInt32(10) == 1),
+                r.GetDateTime(10)),
             pid,
             statusParam,
             queryParam);
 
         Counts = _db.Query(
-                "SELECT listing_status, COUNT(*) FROM Food_Listing WHERE provider_id = @p GROUP BY listing_status",
+                "SELECT e.st, COUNT(*) FROM Food_Listing f CROSS APPLY (SELECT CASE WHEN f.listing_status = 'Available' AND f.expiry_date < SYSDATETIME() THEN 'Expired' ELSE f.listing_status END AS st) e WHERE f.provider_id = @p GROUP BY e.st",
                 r => (Status: r.GetString(0), Count: r.GetInt32(1)),
                 new SqlParameter("@p", ProviderId))
             .ToDictionary(x => x.Status, x => x.Count);
@@ -170,5 +171,5 @@ ORDER BY f.created_at DESC";
         int ItemCount,
         int RequestCount,
         int PendingCount,
-        bool PastExpiry);
+        DateTime Now);
 }
