@@ -63,7 +63,7 @@ Exception: `Pages/Provider/Requests.*` (pickup requests and collections) belong 
 
 Shared files are changed only by Mahmoud: `_Layout.cshtml`, `site.css`, `site.js`, `Database.cs`, `Program.cs`, and the navigation partials. If you need a change there, ask first.
 
-Use the `/Styleguide` page to see the ready-made components (cards, tables, badges, buttons, forms) and reuse them so every screen looks the same.
+
 
 ## 4. Database rules
 
