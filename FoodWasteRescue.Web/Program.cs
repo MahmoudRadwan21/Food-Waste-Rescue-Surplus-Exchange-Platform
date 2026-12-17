@@ -30,9 +30,9 @@ builder.Services.AddAuthorizationBuilder()
 var app = builder.Build();
 
 var seedDb = app.Services.GetRequiredService<Database>();
-AdminSeeder.Seed(seedDb);
+AdminSeeder.Seed(seedDb, app.Configuration);
 if (app.Environment.IsDevelopment())
-    AdminSeeder.SeedDemoAccounts(seedDb);
+    AdminSeeder.SeedDemoAccounts(seedDb, app.Configuration);
 
 if (!app.Environment.IsDevelopment())
 {
