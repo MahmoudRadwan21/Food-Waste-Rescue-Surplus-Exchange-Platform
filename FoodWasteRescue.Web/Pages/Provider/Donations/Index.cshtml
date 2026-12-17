@@ -90,11 +90,7 @@
                             <td data-label="Status">
                                 <div class="badges">
                                     <span class="@BadgeClass(l.Status)">@l.Status</span>
-                                    @if (l.PastExpiry)
-                                    {
-                                        <span class="badge warn">Past expiry</span>
-                                    }
-                                </div>
+                                    </div>
                             </td>
                             <td class="muted nowrap" data-label="Pickup window">
                                 @if (l.WindowStart.Date == l.WindowEnd.Date)
@@ -109,9 +105,9 @@
                             <td class="muted nowrap" data-label="Expires">
                                 <span>
                                     @Stamp(l.Expiry)
-                                    @if (l.Status == "Available")
+                                    @if (l.Status is "Available" or "Expired")
                                     {
-                                        <span class="sub">@(l.PastExpiry ? "Expired " : "Expires ")@DetailsModel.Relative(l.Expiry, l.Now)</span>
+                                        <span class="sub">@(l.Expiry < l.Now ? "Expired " : "Expires ")@DetailsModel.Relative(l.Expiry, l.Now)</span>
                                     }
                                 </span>
                             </td>
@@ -141,7 +137,7 @@
                                     {
                                         <span class="muted" title="Removed by an admin, kept for the record">Kept</span>
                                     }
-                                    else
+                                    else if (l.Status != "Collected")
                                     {
                                         <span class="muted" title="Listings with requests cannot be deleted">Has requests</span>
                                     }

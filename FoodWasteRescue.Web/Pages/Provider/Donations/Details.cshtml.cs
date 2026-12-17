@@ -170,7 +170,8 @@ public class DetailsModel : PageModel
             return d.Minutes == 0 ? $"{h} h" : $"{h} h {d.Minutes} min";
         }
         var days = (int)d.TotalDays;
-        return days == 1 ? "1 day" : $"{days} days";
+        var unit = days == 1 ? "1 day" : $"{days} days";
+        return d.Hours == 0 ? unit : $"{unit} {d.Hours} h";
     }
 
     public static string Stamp(DateTime value, DateTime now)
@@ -180,6 +181,8 @@ public class DetailsModel : PageModel
     }
 
     public static string Qty(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public static string UnitLabel(decimal quantity, string unit) => quantity == 1 || unit == "kg" ? unit : unit == "box" ? "boxes" : unit + "s";
 
     public static string Relative(DateTime when, DateTime now)
     {

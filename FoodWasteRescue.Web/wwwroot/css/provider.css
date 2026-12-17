@@ -902,7 +902,7 @@
 .pv .list-search input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
 .pv .list-search input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .pv .list-search .btn { min-height: 40px; }
-.pv .db-grid { align-items: start; }
+.pv .db-grid { align-items: stretch; }
 .pv .rp-duo.rp-top { align-items: start; }
 .pv .rp-numbers > div { display: flex; flex-direction: column; }
 .pv .rp-numbers dd { display: flex; flex: 1 1 auto; flex-direction: column; }
@@ -933,3 +933,4 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .pv .rq-log ol { list-style: none; margin: 8px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: grid; gap: 10px; }
 .pv .rq-log li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pv .rq-log li .sub { flex-basis: 100%; }
+.pv .table:has(.rq-log) td { vertical-align: top; }
