@@ -84,6 +84,10 @@
                     {
                         <small>Other units below.</small>
                     }
+                    @if (Model.Meals > 0)
+                    {
+                        <small>Plus @ReportsModel.Qty(Model.Meals) @(Model.Meals == 1 ? "meal" : "meals").</small>
+                    }
                     @Html.Raw(Model.Spark(row => row.Kg))
                 </dd>
             </div>

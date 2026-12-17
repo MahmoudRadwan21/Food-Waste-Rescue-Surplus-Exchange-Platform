@@ -26,6 +26,7 @@ public class ReportsModel : PageModel
     public KgTotals Kg { get; private set; } = new(0, 0);
     public double? MedianSeconds { get; private set; }
     public bool OtherUnits { get; private set; }
+    public decimal Meals { get; private set; }
     public List<MonthRow> Months { get; private set; } = new();
     public List<OrganizationRow> Organizations { get; private set; } = new();
     public List<CategoryLine> Categories { get; private set; } = new();
@@ -90,6 +91,8 @@ public class ReportsModel : PageModel
         Kg = _db.Query(KgSql,
             r => new KgTotals(r.GetDecimal(0), r.GetDecimal(1)),
             Args()).First();
+
+        Meals = _db.Query(MealsSql, r => r.GetDecimal(0), Args()).First();
 
         Funnel = _db.Query(FunnelSql,
             r => new FunnelTotals(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5)),
@@ -257,6 +260,15 @@ JOIN Food_Listing l ON l.listing_id = r.listing_id
 JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
 WHERE l.provider_id = @p AND c.collection_status = 'Completed'
   AND i.unit = 'kg' AND c.scheduled_time >= @prev";
+
+    private const string MealsSql = Range + @"
+SELECT ISNULL(SUM(i.quantity), 0)
+FROM Scheduled_Collection c
+JOIN Collection_Request r ON r.request_id = c.request_id
+JOIN Food_Listing l ON l.listing_id = r.listing_id
+JOIN Listing_Food_Item i ON i.listing_id = l.listing_id
+WHERE l.provider_id = @p AND c.collection_status = 'Completed'
+  AND i.unit = 'meal' AND c.scheduled_time >= @from";
 
     private const string MonthsSql = @"
 WITH m AS (
