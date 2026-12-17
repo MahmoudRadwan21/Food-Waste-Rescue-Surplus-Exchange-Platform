@@ -90,11 +90,7 @@
                             <td data-label="Status">
                                 <div class="badges">
                                     <span class="@BadgeClass(l.Status)">@l.Status</span>
-                                    @if (l.PastExpiry)
-                                    {
-                                        <span class="badge warn">Past expiry</span>
-                                    }
-                                </div>
+                                    </div>
                             </td>
                             <td class="muted nowrap" data-label="Pickup window">
                                 @if (l.WindowStart.Date == l.WindowEnd.Date)
@@ -106,7 +102,15 @@
                                     <text>@Stamp(l.WindowStart)<br />to @Stamp(l.WindowEnd)</text>
                                 }
                             </td>
-                            <td class="muted nowrap" data-label="Expires">@Stamp(l.Expiry)</td>
+                            <td class="muted nowrap" data-label="Expires">
+                                <span>
+                                    @Stamp(l.Expiry)
+                                    @if (l.Status is "Available" or "Expired")
+                                    {
+                                        <span class="sub">@(l.Expiry < l.Now ? "Expired " : "Expires ")@DetailsModel.Relative(l.Expiry, l.Now)</span>
+                                    }
+                                </span>
+                            </td>
                             <td data-label="Items">@l.ItemCount</td>
                             <td data-label="Requests">
                                 @l.RequestCount
@@ -133,7 +137,7 @@
                                     {
                                         <span class="muted" title="Removed by an admin, kept for the record">Kept</span>
                                     }
-                                    else
+                                    else if (l.Status != "Collected")
                                     {
                                         <span class="muted" title="Listings with requests cannot be deleted">Has requests</span>
                                     }
