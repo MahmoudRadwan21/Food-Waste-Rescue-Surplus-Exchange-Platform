@@ -934,3 +934,4 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .pv .rq-log li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
 .pv .rq-log li .sub { flex-basis: 100%; }
 .pv .table:has(.rq-log) td { vertical-align: top; }
+[data-theme="dark"] .pv :is(.text-danger, .field-validation-error, .validation-summary-errors ul) { color: #FF8CA0; }
