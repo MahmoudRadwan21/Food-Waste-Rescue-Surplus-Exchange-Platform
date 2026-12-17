@@ -417,3 +417,4 @@ html.theme-vt::view-transition-new(root), html.theme-vt::view-transition-new(sid
 .suggest-box li { padding: 9px 12px; border-radius: 10px; cursor: pointer; color: var(--muted); }
 .suggest-box li strong { color: var(--ink); font-weight: 700; }
 .suggest-box li:hover, .suggest-box li.is-active { background: var(--accent-soft); color: var(--ink); }
+html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--bg); transition: background-color .3s, border-color .2s, box-shadow .2s; }
