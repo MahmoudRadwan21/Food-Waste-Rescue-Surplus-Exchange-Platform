@@ -21,7 +21,9 @@ public class PickupsModel : PageModel
 SELECT c.collection_id, l.title, p.business_name,
        loc.street + N', ' + loc.area + N', ' + loc.city,
        c.scheduled_time, l.pickup_window_end, c.collection_status,
-       c.provider_confirmed_at, c.recipient_confirmed_at, f.rating, f.comment
+       c.provider_confirmed_at, c.recipient_confirmed_at, f.rating, f.comment,
+       (SELECT STRING_AGG(CAST(CONCAT(i.item_name, N' · ', FORMAT(i.quantity, '0.##'), N' ', i.unit) AS NVARCHAR(MAX)), N'|')
+        FROM Listing_Food_Item i WHERE i.listing_id = l.listing_id)
 FROM Scheduled_Collection c
 JOIN Collection_Request r ON r.request_id = c.request_id
 JOIN Food_Listing l ON l.listing_id = r.listing_id
@@ -36,9 +38,13 @@ ORDER BY c.scheduled_time DESC";
                 r.GetDateTime(4), r.GetDateTime(5), r.GetString(6),
                 !r.IsDBNull(7), !r.IsDBNull(8),
                 r.IsDBNull(9) ? null : r.GetInt32(9),
-                r.IsDBNull(10) ? null : r.GetString(10)),
+                r.IsDBNull(10) ? null : r.GetString(10),
+                r.IsDBNull(11) ? null : r.GetString(11)),
             new SqlParameter("@me", UserId));
     }
+
+    public static string Window(DateTime s, DateTime e) =>
+        s.Date == e.Date ? $"{s:dd MMM} · {s:HH:mm} - {e:HH:mm}" : $"{s:dd MMM HH:mm} - {e:dd MMM HH:mm}";
 
     public IActionResult OnPostConfirm(int collectionId)
     {
@@ -107,5 +113,5 @@ WHERE c.collection_id = @id AND r.recipient_id = @me AND c.collection_status = '
     }
 
     public record PickupRow(int Id, string Title, string Provider, string Address, DateTime Time, DateTime WindowEnd,
-        string Status, bool ProviderConfirmed, bool RecipientConfirmed, int? Rating, string? Comment);
+        string Status, bool ProviderConfirmed, bool RecipientConfirmed, int? Rating, string? Comment, string? Items);
 }
