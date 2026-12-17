@@ -75,7 +75,7 @@
             <div>
                 <dt>Food collected (kg)</dt>
                 <dd>
-                    @Model.KgText
+                    <span title="@Model.KgTitle">@Model.KgText</span>
                     @if (Model.KgDelta is not null)
                     {
                         @await Html.PartialAsync("_Trend", Model.KgDelta)

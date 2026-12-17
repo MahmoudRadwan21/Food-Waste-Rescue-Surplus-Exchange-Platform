@@ -45,7 +45,9 @@ public class ReportsModel : PageModel
         ? "No ratings yet"
         : Collections.AvgRating.Value.ToString("0.0", CultureInfo.InvariantCulture);
 
-    public string KgText => Qty(Kg.Current);
+    public string KgText => Compact(Kg.Current);
+
+    public string? KgTitle => KgText == Full(Kg.Current) ? null : Full(Kg.Current) + " kg";
 
     public Trend? ReceivedDelta => Delta(Requests.Received, Requests.PreviousReceived);
 
@@ -147,10 +149,12 @@ public class ReportsModel : PageModel
     {
         if (now == 0 && before == 0) return null;
         var diff = now - before;
-        var basis = "vs " + Qty(before) + " in the previous " + Span + " months";
+        var basis = before == 0
+            ? "None in the previous " + Span + " months"
+            : "vs " + Compact(before) + " in the previous " + Span + " months";
         if (diff == 0) return new Trend("same", "No change", basis);
         var sign = diff > 0 ? "+" : "\u2212";
-        var amount = sign + Qty(Math.Abs(diff));
+        var amount = sign + Compact(Math.Abs(diff));
         if (before == 0) return new Trend("up", amount + " new", basis);
         var pct = Math.Round(100.0 * (double)(Math.Abs(diff) / before), MidpointRounding.AwayFromZero)
             .ToString("0", CultureInfo.InvariantCulture);
@@ -163,6 +167,16 @@ public class ReportsModel : PageModel
         value <= 0 ? "0" : Math.Max(2.0, 100.0 * value / top).ToString("0.##", CultureInfo.InvariantCulture);
 
     public static string Qty(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    public static string Full(decimal value) => value.ToString("#,##0.##", CultureInfo.InvariantCulture);
+
+    public static string Compact(decimal value)
+    {
+        var abs = Math.Abs(value);
+        if (abs >= 999950m) return (value / 1000000m).ToString("0.##", CultureInfo.InvariantCulture) + "M";
+        if (abs >= 10000m) return (value / 1000m).ToString("0.#", CultureInfo.InvariantCulture) + "K";
+        return Full(value);
+    }
 
     public static string Percent(int part, int whole) =>
         Math.Round(100.0 * part / whole, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture) + "%";

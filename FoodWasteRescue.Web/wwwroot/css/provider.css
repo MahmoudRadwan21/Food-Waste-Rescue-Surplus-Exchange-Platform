@@ -836,7 +836,7 @@
 
 .pv .rp-numbers .rp-trend { display: block; margin-top: 6px; line-height: 1.35; }
 .pv .rp-numbers .rp-trend b { white-space: nowrap; }
-.pv .rp-numbers .rp-vs { display: block; margin-top: 1px; font-weight: 400; color: var(--muted); }
+.pv .rp-numbers .rp-vs { display: block; margin-top: 1px; font-weight: 400; color: var(--muted); text-wrap: balance; }
 
 @media screen and (min-width: 721px) {
   .pv .rp-duo .table-wrap { margin: 0; }
