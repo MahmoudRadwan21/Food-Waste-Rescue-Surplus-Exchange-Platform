@@ -934,3 +934,5 @@ html .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background:
 .pv .rq-log li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pv .rq-log li .sub { flex-basis: 100%; }
 .pv .table:has(.rq-log) td { vertical-align: top; }
+html[data-role="provider"] .role-chip { display: block; margin: 0 0 0 12px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; color: var(--side-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+html[data-role="provider"] .role-chip i { display: none; }
