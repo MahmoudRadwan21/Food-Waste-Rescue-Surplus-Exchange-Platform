@@ -23,7 +23,8 @@ public static class Icons
         ["user"]     = "<circle cx='12' cy='8' r='4'/><path d='M4 21c0-4 4-6 8-6s8 2 8 6'/>",
         ["info"]     = "<circle cx='12' cy='12' r='9'/><path d='M12 11v5M12 8h.01'/>",
         ["login"]    = "<path d='M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3'/>",
-        ["flag"]     = "<path d='M4 22V4M4 4h13l-2 4 2 4H4'/>"
+        ["flag"]     = "<path d='M4 22V4M4 4h13l-2 4 2 4H4'/>",
+        ["bell"]     = "<path d='M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9'/><path d='M13.7 21a2 2 0 01-3.4 0'/>"
     };
 
     public static string Get(string name) => Paths.TryGetValue(name, out var p) ? p : Paths["grid"];
