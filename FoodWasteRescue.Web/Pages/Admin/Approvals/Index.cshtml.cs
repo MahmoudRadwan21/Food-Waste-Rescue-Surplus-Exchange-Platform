@@ -61,7 +61,25 @@ WHERE user_id = @id
 
         if (rows > 0)
         {
-            TempData["Success"] = $"Account #{userId} was {decision.ToLower()}.";
+            var name = _db.Query(@"
+SELECT COALESCE(p.business_name, o.organization_name, u.username)
+FROM User_Account u
+LEFT JOIN Food_Provider p ON p.user_id = u.user_id
+LEFT JOIN Recipient_Organization o ON o.user_id = u.user_id
+WHERE u.user_id = @id",
+                r => r.GetString(0),
+                new SqlParameter("@id", userId)).First();
+
+            if (decision == "Approved")
+            {
+                _db.Execute(@"
+INSERT INTO User_Notification (notification_type, message, user_id)
+VALUES ('Account Approved', @message, @id)",
+                    new SqlParameter("@message", "Your account was approved. You can now use the platform."),
+                    new SqlParameter("@id", userId));
+            }
+
+            TempData["Success"] = $"{name} was {decision.ToLower()}.";
         }
         else
         {

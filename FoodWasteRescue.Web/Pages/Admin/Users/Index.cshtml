@@ -1,104 +1,132 @@
-
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Users.IndexModel
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
 @{
-    ViewData["Title"] = "Users Management";
+    ViewData["Title"] = "User management";
+    var active = Model.ActiveFilter;
+    string FilterUrl(string? s)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(s)) parts.Add("filter=" + Uri.EscapeDataString(s));
+        if (!string.IsNullOrEmpty(Model.Query)) parts.Add("q=" + Uri.EscapeDataString(Model.Query));
+        return "/Admin/Users" + (parts.Count == 0 ? "" : "?" + string.Join("&", parts));
+    }
 }
 
 <div class="page-head">
     <div>
-        <h1>Users Management</h1>
-        <p>View and manage registered platform users.</p>
+        <h1>User management</h1>
+        <p>View registered users and suspend or reactivate provider and recipient accounts.</p>
     </div>
+    <a class="btn btn-primary btn-sm" href="/Admin/Admins/Create">Add administrator</a>
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
+<section class="card">
+    <form method="get" class="list-search" role="search">
+        @if (active != "All")
+        {
+            <input type="hidden" name="filter" value="@active" />
+        }
+        <input type="search" name="q" value="@Model.Query" maxlength="100"
+               placeholder="Search by name, username or email" aria-label="Search users"
+               data-suggest="/Admin/Users?handler=Suggest" />
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-ghost btn-sm" href="@(active == "All" ? "/Admin/Users" : "/Admin/Users?filter=" + Uri.EscapeDataString(active))">Clear</a>
+        }
+    </form>
 
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
+    @if (Model.TotalCount > 0)
+    {
+        <nav class="filters" aria-label="Filter users by status">
+            <a class="btn btn-sm @(active == "All" ? "btn-primary" : "btn-ghost")" href="@FilterUrl(null)">All (@Model.TotalCount)</a>
+            @foreach (var s in FoodWasteRescue.Web.Pages.Admin.Users.IndexModel.AllowedStatuses)
+            {
+                var count = Model.Counts.TryGetValue(s, out var n) ? n : 0;
+                var isActive = active == s;
+                if (s == "Rejected" && count == 0 && !isActive) { continue; }
+                <a class="btn btn-sm @(isActive ? "btn-primary" : "btn-ghost") @(count == 0 && !isActive ? "is-empty" : null)"
+                   href="@FilterUrl(s)">@s (@count)</a>
+            }
+        </nav>
+    }
 
-<div class="card">
-    <div class="card-header">
-        <h2>All Users</h2>
-        <span>@Model.Users.Count users</span>
+    <div class="card-head">
+        <h2>@(string.IsNullOrEmpty(Model.Query) && active == "All" ? "All users" : "Matching users")</h2>
+        <span class="muted">@Model.Users.Count @(Model.Users.Count == 1 ? "user" : "users")</span>
     </div>
 
     @if (Model.Users.Count == 0)
     {
         <div class="empty-state">
-            <h3>No users found</h3>
-            <p>Registered users will appear here.</p>
+            <h3>@(Model.TotalCount == 0 ? (string.IsNullOrEmpty(Model.Query) ? "No users found" : $"No users match \"{Model.Query}\"") : $"No {active.ToLowerInvariant()} users")</h3>
+            <p>@(Model.TotalCount == 0 ? (string.IsNullOrEmpty(Model.Query) ? "Registered users will appear here." : "Try a different name, username or email.") : "Try another status filter to view other accounts.")</p>
         </div>
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table">
+        <div class="table-wrap">
+            <table class="table table-users">
                 <thead>
                     <tr>
                         <th>User</th>
-                        <th>Username</th>
                         <th>Email</th>
                         <th>Phone</th>
                         <th>Role</th>
                         <th>Status</th>
                         <th>Registered</th>
-                        <th>Actions</th>
+                        <th class="col-actions">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                 @foreach (var user in Model.Users)
                 {
                     <tr>
-                        <td>
+                        <td class="cell-main">
                             <strong>@user.DisplayName</strong>
-                            <small>#@user.Id</small>
+                            <span class="cell-sub">@user.Username</span>
                         </td>
-                        <td>@user.Username</td>
-                        <td>@user.Email</td>
-                        <td>@(user.Phone ?? "—")</td>
-                        <td>@user.Role</td>
-                        <td>
-                            <span class="status-badge">@user.Status</span>
+                        <td data-label="Email" class="cell-email">
+                            <button type="button" class="email-btn" data-copy="@user.Email" aria-label="Copy @user.Email">
+                                <span class="email-text">@user.Email</span>
+                                <span class="email-ico" aria-hidden="true">
+                                    <svg class="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                                    <svg class="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                                </span>
+                            </button>
                         </td>
-                        <td>@user.CreatedAt.ToString("dd MMM yyyy")</td>
-                        <td>
-                            @if (user.Role != "Administrator")
-                            {
-                                @if (user.Status == "Active")
+                        <td data-label="Phone" class="nowrap">@(user.Phone ?? "Not provided")</td>
+                        <td data-label="Role" class="nowrap">@user.Role</td>
+                        <td data-label="Status"><span class="@Badge(user.Status)">@user.Status</span></td>
+                        <td data-label="Registered" class="muted nowrap">@Stamp(user.CreatedAt)</td>
+                        <td class="cell-actions">
+                            <div class="row-actions">
+                                @if (user.Role == "Administrator")
                                 {
-                                    <form method="post" asp-page-handler="Suspend">
+                                    <span class="muted nowrap">Protected</span>
+                                }
+                                else if (user.Status == "Active")
+                                {
+                                    <form method="post" asp-page-handler="Suspend" asp-route-q="@Model.Query" asp-route-filter="@(active == "All" ? null : active)">
                                         <input type="hidden" name="userId" value="@user.Id" />
-                                        <button type="submit" class="btn btn-danger"
-                                                onclick="return confirm('Suspend this user?');">
-                                            Suspend
-                                        </button>
+                                        <button type="submit" class="btn btn-danger btn-sm" data-name="@user.DisplayName"
+                                                onclick="return confirm('Suspend ' + this.dataset.name + '?');">Suspend</button>
                                     </form>
                                 }
                                 else if (user.Status == "Suspended")
                                 {
-                                    <form method="post" asp-page-handler="Activate">
+                                    <form method="post" asp-page-handler="Activate" asp-route-q="@Model.Query" asp-route-filter="@(active == "All" ? null : active)">
                                         <input type="hidden" name="userId" value="@user.Id" />
-                                        <button type="submit" class="btn btn-success"
-                                                onclick="return confirm('Activate this user?');">
-                                            Activate
-                                        </button>
+                                        <button type="submit" class="btn btn-success btn-sm" data-name="@user.DisplayName"
+                                                onclick="return confirm('Activate ' + this.dataset.name + '?');">Activate</button>
                                     </form>
                                 }
                                 else
                                 {
-                                    <span>—</span>
+                                    <span class="muted nowrap">No action</span>
                                 }
-                            }
-                            else
-                            {
-                                <span>Protected</span>
-                            }
+                            </div>
                         </td>
                     </tr>
                 }
@@ -106,4 +134,4 @@
             </table>
         </div>
     }
-</div>
+</section>

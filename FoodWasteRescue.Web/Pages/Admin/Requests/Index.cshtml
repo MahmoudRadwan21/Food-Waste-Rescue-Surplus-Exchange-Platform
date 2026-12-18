@@ -1,15 +1,103 @@
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Requests.IndexModel
-@{ ViewData["Title"] = "Request monitoring"; }
-<div class="page-head"><div><h1>Request monitoring</h1><p>Monitor collection requests and their related pickup schedules.</p></div></div>
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
+@{
+    ViewData["Title"] = "Request monitoring";
+    var active = Model.ActiveFilter;
+    string FilterUrl(string? s)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrEmpty(s)) parts.Add("filter=" + Uri.EscapeDataString(s));
+        if (!string.IsNullOrEmpty(Model.Query)) parts.Add("q=" + Uri.EscapeDataString(Model.Query));
+        return "/Admin/Requests" + (parts.Count == 0 ? "" : "?" + string.Join("&", parts));
+    }
+}
+
+<div class="page-head">
+    <div>
+        <h1>Request monitoring</h1>
+        <p>Monitor collection requests and their related pickup schedules.</p>
+    </div>
+</div>
+
 <section class="card">
-@if (Model.Requests.Count == 0) { <p class="muted">No requests found.</p> }
-else {
-<div class="table-wrap"><table class="table"><thead><tr><th>Request</th><th>Listing</th><th>Provider</th><th>Recipient</th><th>Requested</th><th>Request status</th><th>Pickup</th></tr></thead><tbody>
-@foreach (var r in Model.Requests) {
-<tr><td>#@r.Id</td><td>@r.Listing</td><td>@r.Provider</td><td>@r.Recipient</td><td>@r.Date.ToString("dd MMM yyyy HH:mm")</td>
-<td><span class="badge">@r.Status</span></td><td>@(r.CollectionStatus ?? "Not scheduled") @if (r.Scheduled is not null) { <small>@r.Scheduled.Value.ToString("dd MMM HH:mm")</small> }</td></tr>
-}
-</tbody></table></div>
-}
+    <form method="get" class="list-search" role="search">
+        @if (active != "All")
+        {
+            <input type="hidden" name="filter" value="@active" />
+        }
+        <input type="search" name="q" value="@Model.Query" maxlength="100"
+               placeholder="Search by listing, provider or recipient" aria-label="Search requests"
+               data-suggest="/Admin/Requests?handler=Suggest" />
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-ghost btn-sm" href="@(active == "All" ? "/Admin/Requests" : "/Admin/Requests?filter=" + Uri.EscapeDataString(active))">Clear</a>
+        }
+    </form>
+
+    @if (Model.TotalCount > 0)
+    {
+        <nav class="filters" aria-label="Filter requests by status">
+            <a class="btn btn-sm @(active == "All" ? "btn-primary" : "btn-ghost")" href="@FilterUrl(null)">All (@Model.TotalCount)</a>
+            @foreach (var s in FoodWasteRescue.Web.Pages.Admin.Requests.IndexModel.AllowedStatuses)
+            {
+                var count = Model.Counts.TryGetValue(s, out var n) ? n : 0;
+                var isActive = active == s;
+                <a class="btn btn-sm @(isActive ? "btn-primary" : "btn-ghost") @(count == 0 && !isActive ? "is-empty" : null)"
+                   href="@FilterUrl(s)">@s (@count)</a>
+            }
+        </nav>
+    }
+
+    @if (Model.Requests.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>@(Model.TotalCount == 0 ? (string.IsNullOrEmpty(Model.Query) ? "No requests yet" : $"No requests match \"{Model.Query}\"") : $"No {active.ToLowerInvariant()} requests")</h3>
+            <p>@(Model.TotalCount == 0 ? (string.IsNullOrEmpty(Model.Query) ? "Collection requests will appear here." : "Try a different listing, provider or recipient name.") : "Try another status filter to view other requests.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Provider</th>
+                        <th>Recipient</th>
+                        <th>Requested</th>
+                        <th>Request</th>
+                        <th>Pickup</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Requests)
+                {
+                    <tr>
+                        <td class="cell-main"><strong>@r.Listing</strong></td>
+                        <td data-label="Provider">@r.Provider</td>
+                        <td data-label="Recipient">@r.Recipient</td>
+                        <td data-label="Requested" class="muted nowrap">@Stamp(r.Date)</td>
+                        <td data-label="Request"><span class="@Badge(r.Status)">@r.Status</span></td>
+                        <td data-label="Pickup">
+                            @if (r.CollectionStatus is null)
+                            {
+                                <span class="muted">Not scheduled</span>
+                            }
+                            else
+                            {
+                                <span class="@Badge(r.CollectionStatus)">@r.CollectionStatus</span>
+                                @if (r.Scheduled is not null)
+                                {
+                                    <span class="cell-sub nowrap">@Stamp(r.Scheduled.Value)</span>
+                                }
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>

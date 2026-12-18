@@ -10,6 +10,7 @@ public class IndexModel : PageModel
 
     public int OpenComplaints { get; private set; }
     public int TotalComplaints { get; private set; }
+    public int PendingApprovals { get; private set; }
     public int ActiveListings { get; private set; }
     public int PendingRequests { get; private set; }
     public int CompletedCollections { get; private set; }
@@ -22,14 +23,16 @@ public class IndexModel : PageModel
 SELECT
  (SELECT COUNT(*) FROM User_Complaint WHERE complaint_status IN ('Open','Under Review')),
  (SELECT COUNT(*) FROM User_Complaint),
- (SELECT COUNT(*) FROM Food_Listing WHERE listing_status = 'Available'),
+ (SELECT COUNT(*) FROM User_Account WHERE account_status = 'Pending'),
+ (SELECT COUNT(*) FROM Food_Listing WHERE listing_status = 'Available' AND expiry_date > SYSDATETIME()),
  (SELECT COUNT(*) FROM Collection_Request WHERE request_status = 'Pending'),
  (SELECT COUNT(*) FROM Scheduled_Collection WHERE collection_status = 'Completed'),
  (SELECT COUNT(*) FROM User_Notification WHERE user_id = @admin AND is_read = 0)",
-            r => new int[] { r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5) },
+            r => new int[] { r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5), r.GetInt32(6) },
             new Microsoft.Data.SqlClient.SqlParameter("@admin", int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value))).First();
-        OpenComplaints = stats[0]; TotalComplaints = stats[1]; ActiveListings = stats[2];
-        PendingRequests = stats[3]; CompletedCollections = stats[4]; UnreadNotifications = stats[5];
+        OpenComplaints = stats[0]; TotalComplaints = stats[1]; PendingApprovals = stats[2];
+        ActiveListings = stats[3]; PendingRequests = stats[4]; CompletedCollections = stats[5];
+        UnreadNotifications = stats[6];
 
         RecentComplaints = _db.Query(@"
 SELECT TOP 5 c.complaint_id, c.subject, c.complaint_status, c.complaint_date,

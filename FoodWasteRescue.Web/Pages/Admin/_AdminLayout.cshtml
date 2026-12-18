@@ -1,0 +1,11 @@
+@{
+    Layout = "_Layout";
+}
+<link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+<div class="ad">
+    @RenderBody()
+</div>
+@section Scripts {
+    <script src="~/js/admin-ui.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}
