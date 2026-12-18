@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using FoodWasteRescue.Web.Data;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -23,10 +25,43 @@ public class ProfileModel : PageModel
 
     public string Username { get; private set; } = "";
     public string DisplayName { get; private set; } = "";
+    public string AccountEmail { get; private set; } = "";
+    public string? AccountPhone { get; private set; }
+    public string AccountOrgType { get; private set; } = "";
+    public string AccountContact { get; private set; } = "";
     public string Status { get; private set; } = "";
     public string Role { get; private set; } = "";
     public string Number { get; private set; } = "";
     public DateTime CreatedAt { get; private set; }
+    public AdminActivity AdminStats { get; private set; } = new(0, 0, 0, 0);
+    public ProviderActivity ProviderStats { get; private set; } = new(0, 0, 0, 0);
+    public RecipientActivity RecipientStats { get; private set; } = new(0, 0, 0, 0);
+
+    public string Initials
+    {
+        get
+        {
+            var src = string.IsNullOrWhiteSpace(DisplayName) ? Username : DisplayName;
+            var letters = string.Concat(src.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(s => char.ToUpperInvariant(s[0])));
+            return string.IsNullOrEmpty(letters) ? "U" : letters;
+        }
+    }
+
+    public string TenureText
+    {
+        get
+        {
+            var days = (DateTime.Today - CreatedAt.Date).Days;
+            if (days < 0) return "";
+            if (days == 0) return "Joined today";
+            if (days == 1) return "Joined yesterday";
+            if (days < 30) return $"Joined {days} days ago";
+            var months = days / 30;
+            if (months < 12) return $"{months} {(months == 1 ? "month" : "months")} on platform";
+            var years = days / 365;
+            return $"{years} {(years == 1 ? "year" : "years")} on platform";
+        }
+    }
 
     [BindProperty]
     [Required(ErrorMessage = "Enter your email.")]
@@ -55,7 +90,7 @@ public class ProfileModel : PageModel
         return LoadDetails(fillForm: true) ? Page() : LocalRedirect("/");
     }
 
-    public IActionResult OnPost()
+    public async Task<IActionResult> OnPostAsync()
     {
         var userId = CurrentUserId();
         var role = User.FindFirstValue(ClaimTypes.Role) ?? "";
@@ -101,6 +136,18 @@ public class ProfileModel : PageModel
             new SqlParameter("@contact", (object?)Contact ?? DBNull.Value),
             new SqlParameter("@details", details),
             new SqlParameter("@id", userId));
+
+        if (!string.IsNullOrWhiteSpace(OrgName) && User.Identity is ClaimsIdentity existing)
+        {
+            var claims = existing.Claims
+                .Where(c => c.Type != ClaimTypes.Name)
+                .Append(new Claim(ClaimTypes.Name, OrgName))
+                .ToList();
+            var updated = new ClaimsIdentity(claims, existing.AuthenticationType, existing.NameClaimType, existing.RoleClaimType);
+            await HttpContext.SignInAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                new ClaimsPrincipal(updated));
+        }
 
         TempData["Success"] = "Your profile was updated.";
         return RedirectToPage();
@@ -166,6 +213,7 @@ LEFT JOIN Food_Provider p ON p.user_id = u.user_id
 LEFT JOIN Recipient_Organization r ON r.user_id = u.user_id
 WHERE u.user_id = @id";
 
+        var userId = CurrentUserId();
         var row = _db.Query(
             sql,
             r => new ProfileRow(
@@ -175,12 +223,14 @@ WHERE u.user_id = @id";
                 r.GetString(3),
                 r.GetDateTime(4),
                 r.IsDBNull(5) ? "" : r.GetString(5)),
-            new SqlParameter("@id", CurrentUserId())).FirstOrDefault();
+            new SqlParameter("@id", userId)).FirstOrDefault();
 
         if (row is null)
             return false;
 
         Username = row.Username;
+        AccountEmail = row.Email;
+        AccountPhone = row.Phone;
         Status = row.Status;
         CreatedAt = row.CreatedAt;
         DisplayName = row.DisplayName;
@@ -193,6 +243,52 @@ WHERE u.user_id = @id";
         }
 
         LoadOrganization(fillForm);
+
+        if (Role == "Administrator")
+        {
+            AdminStats = _db.Query(@"
+SELECT
+ (SELECT COUNT(*) FROM User_Account WHERE approved_by = @id),
+ (SELECT COUNT(*) FROM User_Complaint WHERE resolved_by = @id AND complaint_status IN ('Resolved', 'Dismissed')),
+ (SELECT COUNT(*) FROM User_Complaint WHERE complaint_status IN ('Open', 'Under Review')),
+ (SELECT COUNT(*) FROM Food_Listing WHERE listing_status = 'Available' AND expiry_date >= SYSDATETIME())",
+                r => new AdminActivity(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)),
+                new SqlParameter("@id", userId)).First();
+        }
+        else if (Role == "Provider")
+        {
+            ProviderStats = _db.Query(@"
+SELECT
+ (SELECT COUNT(*) FROM Food_Listing WHERE provider_id = @id AND listing_status = 'Available' AND expiry_date >= SYSDATETIME()),
+ (SELECT COUNT(*) FROM Food_Listing WHERE provider_id = @id),
+ (SELECT COUNT(*) FROM Scheduled_Collection c
+    JOIN Collection_Request r ON r.request_id = c.request_id
+    JOIN Food_Listing l ON l.listing_id = r.listing_id
+  WHERE l.provider_id = @id AND c.collection_status = 'Completed'),
+ (SELECT COUNT(*) FROM Pickup_Location WHERE provider_id = @id)",
+                r => new ProviderActivity(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)),
+                new SqlParameter("@id", userId)).First();
+        }
+        else if (Role == "Recipient")
+        {
+            RecipientStats = _db.Query(@"
+SELECT
+ (SELECT COUNT(*) FROM Collection_Request WHERE recipient_id = @id),
+ (SELECT COUNT(*) FROM Scheduled_Collection c
+    JOIN Collection_Request r ON r.request_id = c.request_id
+  WHERE r.recipient_id = @id AND c.collection_status = 'Completed'),
+ (SELECT COUNT(DISTINCT l.provider_id) FROM Scheduled_Collection c
+    JOIN Collection_Request r ON r.request_id = c.request_id
+    JOIN Food_Listing l ON l.listing_id = r.listing_id
+  WHERE r.recipient_id = @id AND c.collection_status = 'Completed'),
+ (SELECT COUNT(*) FROM Collection_Feedback f
+    JOIN Scheduled_Collection c ON c.collection_id = f.collection_id
+    JOIN Collection_Request r ON r.request_id = c.request_id
+  WHERE r.recipient_id = @id)",
+                r => new RecipientActivity(r.GetInt32(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)),
+                new SqlParameter("@id", userId)).First();
+        }
+
         return true;
     }
 
@@ -227,6 +323,8 @@ WHERE u.user_id = @id";
             return;
 
         Number = org.Number;
+        AccountOrgType = org.Type;
+        AccountContact = org.Contact;
 
         if (fillForm)
         {
@@ -236,6 +334,12 @@ WHERE u.user_id = @id";
             Details = org.Details;
         }
     }
+
+    public record AdminActivity(int AccountsReviewed, int ComplaintsResolved, int OpenComplaints, int ActiveListings);
+
+    public record ProviderActivity(int ActiveListings, int TotalListings, int CompletedPickups, int Locations);
+
+    public record RecipientActivity(int TotalRequests, int CompletedPickups, int ProvidersWorkedWith, int FeedbackCount);
 
     private record ProfileRow(string Username, string Email, string? Phone, string Status, DateTime CreatedAt, string DisplayName);
 

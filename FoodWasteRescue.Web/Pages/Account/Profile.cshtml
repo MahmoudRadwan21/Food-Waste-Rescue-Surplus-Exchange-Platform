@@ -2,136 +2,480 @@
 @model ProfileModel
 @{
     ViewData["Title"] = "Profile";
+    var tenure = Model.TenureText;
+    var subtitle = Model.Role switch
+    {
+        "Administrator" => "Manage your administrator identity, contact details and account security.",
+        "Provider" => "Manage your business profile, contact details and account security.",
+        "Recipient" => "Manage your organization profile, contact details and account security.",
+        _ => "Manage your account details, contact information and security."
+    };
 }
 
-<div class="page-head">
-    <div>
-        <h1>Your profile</h1>
-        <p>Your account details, contact information and organization details.</p>
+<link rel="stylesheet" href="~/css/profile.css" asp-append-version="true" />
+
+<div class="pf">
+    <div class="page-head">
+        <div>
+            <h1>Your profile</h1>
+            <p>@subtitle</p>
+        </div>
     </div>
-    <a class="btn btn-ghost" href="/Account/ChangePassword">Change password</a>
-</div>
 
-<div class="grid split">
-    <section class="card">
-        <div class="card-head"><h2>Profile details</h2></div>
+    <section class="card pf-hero" aria-label="Account summary">
+        <div class="pf-hero-main">
+            <div class="pf-avatar" aria-hidden="true">@Model.Initials</div>
+            <div class="pf-id">
+                <div class="pf-title-row">
+                    <h2>@Model.DisplayName</h2>
+                    <span class="badge role">@Model.Role</span>
+                    <span class="badge @(Model.Status == "Active" ? "ok" : "warn")">@Model.Status</span>
+                </div>
+                <div class="pf-meta-row">
+                    <span class="pf-handle">@@@Model.Username</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.AccountOrgType))
+                    {
+                        <span class="pf-meta-item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>
+                            <span>@Model.AccountOrgType</span>
+                        </span>
+                    }
+                    <span class="pf-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+                        <button type="button" class="pf-copy" data-pf-copy="@Model.AccountEmail" title="Copy email">
+                            <span class="pf-copy-text">@Model.AccountEmail</span>
+                            <span class="pf-copy-lbl" aria-hidden="true">Copied!</span>
+                        </button>
+                    </span>
+                    <span class="pf-meta-item">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                        <span>Member since @Model.CreatedAt.ToString("dd MMM yyyy")@if (!string.IsNullOrEmpty(tenure)){<text> &middot; @tenure</text>}</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
 
-        <form method="post">
-            <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+    <div class="pf-grid">
+        <section class="card">
+            <div class="card-head">
+                <h2>Profile details</h2>
+                <span class="pf-unsaved" id="pf-unsaved" hidden>Unsaved changes</span>
+            </div>
 
-            <div style="display:grid; gap:16px">
-                @if (Model.Role == "Provider")
+            <form method="post" class="pf-form" id="pf-form">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+                @if (Model.Role == "Administrator")
                 {
                     <label class="field">
-                        Business name
-                        <input asp-for="OrgName" type="text" maxlength="100" />
+                        Full name
+                        <input asp-for="OrgName" type="text" maxlength="100" autocomplete="name" />
+                        <span class="pf-hint">Shown across the sidebar, topbar and admin console.</span>
                         <span asp-validation-for="OrgName" class="text-danger"></span>
                     </label>
 
                     <label class="field">
-                        Business type
-                        <select asp-for="OrgType" data-ui-select>
-                            @foreach (var t in ProfileModel.ProviderTypes)
-                            {
-                                <option>@t</option>
-                            }
-                        </select>
-                        <span asp-validation-for="OrgType" class="text-danger"></span>
+                        Email
+                        <input asp-for="Email" type="email" autocomplete="email" />
+                        <span class="pf-hint">Must be unique across all platform accounts.</span>
+                        <span asp-validation-for="Email" class="text-danger"></span>
                     </label>
 
                     <label class="field">
-                        License number
-                        <input type="text" value="@Model.Number" disabled />
+                        <span class="pf-lbl">Phone <span class="pf-opt">(optional)</span></span>
+                        <input asp-for="Phone" type="text" autocomplete="tel" />
+                        <span class="pf-hint">Used only for internal admin contact.</span>
+                        <span asp-validation-for="Phone" class="text-danger"></span>
+                    </label>
+                }
+                else if (Model.Role == "Provider")
+                {
+                    <label class="field">
+                        Business name
+                        <input asp-for="OrgName" type="text" maxlength="100" autocomplete="organization" />
+                        <span class="pf-hint">Visible to recipients on your food listings.</span>
+                        <span asp-validation-for="OrgName" class="text-danger"></span>
                     </label>
 
+                    <div class="pf-form-row">
+                        <label class="field">
+                            Business type
+                            <select asp-for="OrgType" data-ui-select>
+                                @foreach (var t in ProfileModel.ProviderTypes)
+                                {
+                                    <option>@t</option>
+                                }
+                            </select>
+                            <span asp-validation-for="OrgType" class="text-danger"></span>
+                        </label>
+
+                        <label class="field">
+                            License number
+                            <input type="text" value="@Model.Number" disabled />
+                            <span class="pf-hint">Assigned at registration.</span>
+                        </label>
+                    </div>
+
                     <label class="field">
-                        Description (optional)
+                        <span class="pf-lbl">Description <span class="pf-opt">(optional)</span></span>
                         <textarea asp-for="Details" maxlength="500"></textarea>
+                        <span class="pf-hint">Share what surplus food you usually offer or pickup notes.</span>
                         <span asp-validation-for="Details" class="text-danger"></span>
                     </label>
+
+                    <div class="pf-form-row">
+                        <label class="field">
+                            Email
+                            <input asp-for="Email" type="email" autocomplete="email" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </label>
+
+                        <label class="field">
+                            <span class="pf-lbl">Phone <span class="pf-opt">(optional)</span></span>
+                            <input asp-for="Phone" type="text" autocomplete="tel" />
+                            <span asp-validation-for="Phone" class="text-danger"></span>
+                        </label>
+                    </div>
                 }
                 else if (Model.Role == "Recipient")
                 {
                     <label class="field">
                         Organization name
-                        <input asp-for="OrgName" type="text" maxlength="120" />
+                        <input asp-for="OrgName" type="text" maxlength="120" autocomplete="organization" />
+                        <span class="pf-hint">Shown to providers when you submit pickup requests.</span>
                         <span asp-validation-for="OrgName" class="text-danger"></span>
                     </label>
 
-                    <label class="field">
-                        Organization type
-                        <select asp-for="OrgType" data-ui-select>
-                            @foreach (var t in ProfileModel.RecipientTypes)
-                            {
-                                <option>@t</option>
-                            }
-                        </select>
-                        <span asp-validation-for="OrgType" class="text-danger"></span>
-                    </label>
+                    <div class="pf-form-row">
+                        <label class="field">
+                            Organization type
+                            <select asp-for="OrgType" data-ui-select>
+                                @foreach (var t in ProfileModel.RecipientTypes)
+                                {
+                                    <option>@t</option>
+                                }
+                            </select>
+                            <span asp-validation-for="OrgType" class="text-danger"></span>
+                        </label>
 
-                    <label class="field">
-                        Registration number
-                        <input type="text" value="@Model.Number" disabled />
-                    </label>
+                        <label class="field">
+                            Registration number
+                            <input type="text" value="@Model.Number" disabled />
+                            <span class="pf-hint">Assigned at registration.</span>
+                        </label>
+                    </div>
 
                     <label class="field">
                         Contact person
-                        <input asp-for="Contact" type="text" maxlength="100" />
+                        <input asp-for="Contact" type="text" maxlength="100" autocomplete="name" />
+                        <span class="pf-hint">Primary coordinator for pickup scheduling.</span>
                         <span asp-validation-for="Contact" class="text-danger"></span>
                     </label>
 
                     <label class="field">
-                        Capacity description (optional)
+                        <span class="pf-lbl">Capacity description <span class="pf-opt">(optional)</span></span>
                         <textarea asp-for="Details" maxlength="500"></textarea>
+                        <span class="pf-hint">Describe storage capacity, daily needs or vehicle access.</span>
                         <span asp-validation-for="Details" class="text-danger"></span>
                     </label>
+
+                    <div class="pf-form-row">
+                        <label class="field">
+                            Email
+                            <input asp-for="Email" type="email" autocomplete="email" />
+                            <span asp-validation-for="Email" class="text-danger"></span>
+                        </label>
+
+                        <label class="field">
+                            <span class="pf-lbl">Phone <span class="pf-opt">(optional)</span></span>
+                            <input asp-for="Phone" type="text" autocomplete="tel" />
+                            <span asp-validation-for="Phone" class="text-danger"></span>
+                        </label>
+                    </div>
                 }
-                else if (Model.Role == "Administrator")
-                {
-                    <label class="field">
-                        Full name
-                        <input asp-for="OrgName" type="text" maxlength="100" />
-                        <span asp-validation-for="OrgName" class="text-danger"></span>
-                    </label>
-                }
 
-                <label class="field">
-                    Email
-                    <input asp-for="Email" type="email" autocomplete="email" />
-                    <span asp-validation-for="Email" class="text-danger"></span>
-                </label>
-
-                <label class="field">
-                    Phone
-                    <input asp-for="Phone" type="text" autocomplete="tel" />
-                    <span asp-validation-for="Phone" class="text-danger"></span>
-                </label>
-
-                <div>
+                <div class="pf-form-foot">
                     <button class="btn btn-primary" type="submit" data-busy>Save changes</button>
                 </div>
+            </form>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2>Account &amp; security</h2>
             </div>
-        </form>
-    </section>
 
-    <section class="card">
-        <div class="card-head">
-            <h2>Account</h2>
-            <span class="badge">@Model.Role</span>
-        </div>
+            <dl class="pf-dl">
+                <div>
+                    <dt>Username</dt>
+                    <dd>
+                        <button type="button" class="pf-copy" data-pf-copy="@Model.Username" title="Copy username">
+                            <span class="pf-copy-text">@Model.Username</span>
+                            <svg class="i-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span class="pf-copy-lbl" aria-hidden="true">Copied!</span>
+                        </button>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Email</dt>
+                    <dd>
+                        <button type="button" class="pf-copy" data-pf-copy="@Model.AccountEmail" title="Copy email">
+                            <span class="pf-copy-text">@Model.AccountEmail</span>
+                            <svg class="i-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            <span class="pf-copy-lbl" aria-hidden="true">Copied!</span>
+                        </button>
+                    </dd>
+                </div>
+                <div>
+                    <dt>Phone</dt>
+                    <dd class="@(string.IsNullOrWhiteSpace(Model.AccountPhone) ? "is-muted" : null)">
+                        @(string.IsNullOrWhiteSpace(Model.AccountPhone) ? "Not provided" : Model.AccountPhone)
+                    </dd>
+                </div>
 
-        <dl style="display:grid; grid-template-columns:auto 1fr; gap:12px 20px; margin:0">
-            <dt class="muted">Name</dt>
-            <dd style="margin:0"><strong>@Model.DisplayName</strong></dd>
+                @if (Model.Role == "Provider")
+                {
+                    <div>
+                        <dt>Business type</dt>
+                        <dd>@Model.AccountOrgType</dd>
+                    </div>
+                    <div>
+                        <dt>License number</dt>
+                        <dd>
+                            <button type="button" class="pf-copy" data-pf-copy="@Model.Number" title="Copy license number">
+                                <span class="pf-copy-text">@Model.Number</span>
+                                <svg class="i-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                <span class="pf-copy-lbl" aria-hidden="true">Copied!</span>
+                            </button>
+                        </dd>
+                    </div>
+                }
+                else if (Model.Role == "Recipient")
+                {
+                    <div>
+                        <dt>Organization type</dt>
+                        <dd>@Model.AccountOrgType</dd>
+                    </div>
+                    <div>
+                        <dt>Registration no.</dt>
+                        <dd>
+                            <button type="button" class="pf-copy" data-pf-copy="@Model.Number" title="Copy registration number">
+                                <span class="pf-copy-text">@Model.Number</span>
+                                <svg class="i-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                                <span class="pf-copy-lbl" aria-hidden="true">Copied!</span>
+                            </button>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Contact person</dt>
+                        <dd>@Model.AccountContact</dd>
+                    </div>
+                }
 
-            <dt class="muted">Username</dt>
-            <dd style="margin:0">@Model.Username</dd>
+                <div>
+                    <dt>Status</dt>
+                    <dd><span class="badge @(Model.Status == "Active" ? "ok" : "warn")">@Model.Status</span></dd>
+                </div>
+                <div>
+                    <dt>Member since</dt>
+                    <dd>
+                        @Model.CreatedAt.ToString("dd MMM yyyy")
+                        @if (!string.IsNullOrEmpty(tenure))
+                        {
+                            <small>@tenure</small>
+                        }
+                    </dd>
+                </div>
+            </dl>
 
-            <dt class="muted">Status</dt>
-            <dd style="margin:0"><span class="badge @(Model.Status == "Active" ? "ok" : "warn")">@Model.Status</span></dd>
+            <div class="pf-sec-wrap">
+                <p class="pf-sec-title">Password &amp; access</p>
+                <div class="pf-sec-box">
+                    <div class="pf-sec-copy">
+                        <strong>Account password</strong>
+                        <span>Use at least 8 characters with letters and numbers.</span>
+                    </div>
+                    <a class="btn btn-ghost btn-sm" href="/Account/ChangePassword">Change password</a>
+                </div>
+            </div>
+        </section>
+    </div>
 
-            <dt class="muted">Member since</dt>
-            <dd style="margin:0">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
-        </dl>
-    </section>
+    @if (Model.Role == "Administrator")
+    {
+        var stats = Model.AdminStats;
+        <section class="card pf-activity" aria-label="Your admin activity">
+            <div class="card-head">
+                <h2>Your admin activity</h2>
+                <span class="muted" style="font-size:13px">Live console snapshot</span>
+            </div>
+
+            <div class="pf-stats">
+                <a class="pf-stat" href="/Admin/Approvals">
+                    <span class="pf-stat-label">Accounts reviewed</span>
+                    <span class="pf-stat-val">@stats.AccountsReviewed</span>
+                    <span class="pf-stat-sub">Decisions &amp; admins recorded by you</span>
+                </a>
+                <a class="pf-stat" href="/Admin/Complaints">
+                    <span class="pf-stat-label">Complaints resolved</span>
+                    <span class="pf-stat-val">@stats.ComplaintsResolved</span>
+                    <span class="pf-stat-sub">Resolved or dismissed by you</span>
+                </a>
+                <a class="pf-stat" href="/Admin/Complaints">
+                    <span class="pf-stat-label">Open complaints</span>
+                    <span class="pf-stat-val @(stats.OpenComplaints > 0 ? "is-warn" : null)">@stats.OpenComplaints</span>
+                    <span class="pf-stat-sub">Open or under review right now</span>
+                </a>
+                <a class="pf-stat" href="/Admin/Listings">
+                    <span class="pf-stat-label">Active listings</span>
+                    <span class="pf-stat-val">@stats.ActiveListings</span>
+                    <span class="pf-stat-sub">Available and not expired</span>
+                </a>
+            </div>
+
+            <div class="pf-quick">
+                <span class="pf-quick-label">Quick links</span>
+                <a class="btn btn-ghost btn-sm" href="/Admin/Approvals">Review approvals</a>
+                <a class="btn btn-ghost btn-sm" href="/Admin/Users">Manage users</a>
+                <a class="btn btn-ghost btn-sm" href="/Admin/Admins/Create">Add administrator</a>
+                <a class="btn btn-ghost btn-sm" href="/Admin/Reports">Reports</a>
+            </div>
+        </section>
+    }
+    else if (Model.Role == "Provider")
+    {
+        var stats = Model.ProviderStats;
+        <section class="card pf-activity" aria-label="Your business activity">
+            <div class="card-head">
+                <h2>Your business activity</h2>
+                <span class="muted" style="font-size:13px">Live workspace snapshot</span>
+            </div>
+
+            <div class="pf-stats">
+                <a class="pf-stat" href="/Provider/Donations">
+                    <span class="pf-stat-label">Active listings</span>
+                    <span class="pf-stat-val">@stats.ActiveListings</span>
+                    <span class="pf-stat-sub">Available and not expired</span>
+                </a>
+                <a class="pf-stat" href="/Provider/Donations">
+                    <span class="pf-stat-label">Total listings</span>
+                    <span class="pf-stat-val">@stats.TotalListings</span>
+                    <span class="pf-stat-sub">Surplus offers posted by you</span>
+                </a>
+                <a class="pf-stat" href="/Provider/Requests">
+                    <span class="pf-stat-label">Completed pickups</span>
+                    <span class="pf-stat-val">@stats.CompletedPickups</span>
+                    <span class="pf-stat-sub">Collections handed over</span>
+                </a>
+                <a class="pf-stat" href="/Provider/Locations">
+                    <span class="pf-stat-label">Pickup locations</span>
+                    <span class="pf-stat-val">@stats.Locations</span>
+                    <span class="pf-stat-sub">Saved collection branches</span>
+                </a>
+            </div>
+
+            <div class="pf-quick">
+                <span class="pf-quick-label">Quick links</span>
+                <a class="btn btn-ghost btn-sm" href="/Provider/Donations/Create">Add a listing</a>
+                <a class="btn btn-ghost btn-sm" href="/Provider/Donations">My listings</a>
+                <a class="btn btn-ghost btn-sm" href="/Provider/Requests">Pickup requests</a>
+                <a class="btn btn-ghost btn-sm" href="/Provider/Locations">Locations</a>
+                <a class="btn btn-ghost btn-sm" href="/Provider/Reports">Impact report</a>
+            </div>
+        </section>
+    }
+    else if (Model.Role == "Recipient")
+    {
+        var stats = Model.RecipientStats;
+        <section class="card pf-activity" aria-label="Your organization activity">
+            <div class="card-head">
+                <h2>Your organization activity</h2>
+                <span class="muted" style="font-size:13px">Live workspace snapshot</span>
+            </div>
+
+            <div class="pf-stats">
+                <a class="pf-stat" href="/Recipient/Requests">
+                    <span class="pf-stat-label">Requests sent</span>
+                    <span class="pf-stat-val">@stats.TotalRequests</span>
+                    <span class="pf-stat-sub">All pickup requests submitted</span>
+                </a>
+                <a class="pf-stat" href="/Recipient/Pickups">
+                    <span class="pf-stat-label">Completed pickups</span>
+                    <span class="pf-stat-val">@stats.CompletedPickups</span>
+                    <span class="pf-stat-sub">Surplus food collected</span>
+                </a>
+                <a class="pf-stat" href="/Recipient/Providers">
+                    <span class="pf-stat-label">Providers worked with</span>
+                    <span class="pf-stat-val">@stats.ProvidersWorkedWith</span>
+                    <span class="pf-stat-sub">Partners with completed pickups</span>
+                </a>
+                <a class="pf-stat" href="/Recipient/Pickups">
+                    <span class="pf-stat-label">Feedback submitted</span>
+                    <span class="pf-stat-val">@stats.FeedbackCount</span>
+                    <span class="pf-stat-sub">Ratings shared on pickups</span>
+                </a>
+            </div>
+
+            <div class="pf-quick">
+                <span class="pf-quick-label">Quick links</span>
+                <a class="btn btn-ghost btn-sm" href="/Recipient">Find food</a>
+                <a class="btn btn-ghost btn-sm" href="/Recipient/Requests">My requests</a>
+                <a class="btn btn-ghost btn-sm" href="/Recipient/Pickups">Pickup schedule</a>
+                <a class="btn btn-ghost btn-sm" href="/Recipient/Providers">Providers</a>
+                <a class="btn btn-ghost btn-sm" href="/Recipient/Reports">My report</a>
+            </div>
+        </section>
+    }
 </div>
+
+<script>
+    (function () {
+        function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+            return new Promise(function (resolve, reject) {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); resolve(); }
+                catch (e) { reject(e); }
+                finally { document.body.removeChild(ta); }
+            });
+        }
+
+        var timers = new WeakMap();
+        document.querySelectorAll('[data-pf-copy]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var val = btn.getAttribute('data-pf-copy');
+                if (!val) return;
+                copyText(val).then(function () {
+                    btn.classList.add('is-copied');
+                    var prev = timers.get(btn);
+                    if (prev) clearTimeout(prev);
+                    timers.set(btn, setTimeout(function () { btn.classList.remove('is-copied'); }, 1500));
+                }).catch(function () {});
+            });
+        });
+
+        var form = document.getElementById('pf-form');
+        var badge = document.getElementById('pf-unsaved');
+        if (form && badge) {
+            var inputs = Array.prototype.slice.call(
+                form.querySelectorAll('input[type="text"]:not([disabled]), input[type="email"]:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+            );
+            var initial = inputs.map(function (el) { return el.value; });
+            function syncDirty() {
+                var dirty = inputs.some(function (el, i) { return el.value !== initial[i]; });
+                badge.hidden = !dirty;
+            }
+            inputs.forEach(function (el) {
+                el.addEventListener('input', syncDirty);
+                el.addEventListener('change', syncDirty);
+            });
+        }
+    })();
+</script>
