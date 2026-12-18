@@ -39,6 +39,26 @@
   }
 
   /* =============== Date & time picker =============== */
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var WHEEL_STEP = 0.42;
+  var WHEEL_MAX = 1.2;
+  function paintWheel(list, pos) {
+    var btns = list._btns, pitch = list._pitch;
+    if (!btns || !pitch) return;
+    var radius = pitch / WHEEL_STEP;
+    var lo = Math.max(0, Math.floor(pos) - 5);
+    var hi = Math.min(btns.length - 1, Math.ceil(pos) + 5);
+    for (var i = lo; i <= hi; i++) {
+      var d = i - pos;
+      var far = Math.abs(d);
+      if (reduceMotion.matches) continue;
+      var a = Math.max(-WHEEL_MAX, Math.min(WHEEL_MAX, d * WHEEL_STEP));
+      btns[i].style.transform = 'translateY(' + (radius * Math.sin(a) - d * pitch).toFixed(2) + 'px) translateZ(' +
+        (radius * (Math.cos(a) - 1)).toFixed(2) + 'px) rotateX(' + (-a).toFixed(3) + 'rad)';
+      btns[i].style.opacity = Math.max(0, 1 - far * 0.32).toFixed(2);
+    }
+  }
+
   function enhanceDate(inp) {
     var kind = inp.type; // date | datetime-local | time
     var hasDate = kind !== 'time';
@@ -164,11 +184,46 @@
       ampmBtns.PM.classList.toggle('is-sel', cur.h >= 12);
     }
     function centerActive(smooth) {
+      var animate = smooth && !reduceMotion.matches;
       [['hour', cur.h % 12 || 12], ['min', cur.mi]].forEach(function (c) {
-        var l = listsEl[c[0]]; if (!l) return;
+        var l = listsEl[c[0]]; if (!l || !l._btns || l._btns.length < 2) return;
         var a = l.querySelector('.is-sel') || l.querySelector('[data-v="' + c[1] + '"]');
         if (!a) return;
-        l.scrollTo({ top: a.offsetTop - l.clientHeight / 2 + a.offsetHeight / 2, behavior: smooth ? 'smooth' : 'instant' });
+        l._pitch = l._btns[1].offsetTop - l._btns[0].offsetTop;
+        l._base = l._btns[0].offsetTop - (l.clientHeight - a.offsetHeight) / 2;
+        var top = l._base + l._btns.indexOf(a) * l._pitch;
+        l._target = top;
+        if (Math.abs(l.scrollTop - top) < 1) {
+          l._busy = false;
+          paintWheel(l, (top - l._base) / l._pitch);
+          return;
+        }
+        l._busy = true;
+        clearTimeout(l._timer);
+        l._timer = setTimeout(function () { l._busy = false; }, animate ? 1200 : 200);
+        l.scrollTo({ top: top, behavior: animate ? 'smooth' : 'auto' });
+        paintWheel(l, ((animate ? l.scrollTop : top) - l._base) / l._pitch);
+      });
+    }
+    function queueWheel(l) {
+      if (l._raf) return;
+      l._raf = requestAnimationFrame(function () {
+        l._raf = 0;
+        if (!pop || !l._pitch) return;
+        var pos = (l.scrollTop - l._base) / l._pitch;
+        paintWheel(l, pos);
+        if (l._busy) {
+          if (Math.abs(l.scrollTop - l._target) < 1) l._busy = false;
+          return;
+        }
+        var b = l._btns[Math.max(0, Math.min(l._btns.length - 1, Math.round(pos)))];
+        var v = +b.dataset.v;
+        var curV = l._part === 'hour' ? (cur.h % 12 || 12) : cur.mi;
+        if (timeSet && filled && v === curV) return;
+        ensureDate(); timeSet = true;
+        if (l._part === 'hour') cur.h = (v % 12) + (cur.h >= 12 ? 12 : 0);
+        else cur.mi = v;
+        commit(); renderTime(); renderCal();
       });
     }
 
@@ -227,6 +282,11 @@
               list.appendChild(b);
             })(n);
           }
+          list._btns = Array.prototype.slice.call(list.children).filter(function (n) { return n.classList.contains('uic-opt'); });
+          list._part = c[0];
+          list.style.scrollSnapType = 'y mandatory';
+          list.style.perspective = '520px';
+          list.addEventListener('scroll', function () { queueWheel(list); }, { passive: true });
           listsEl[c[0]] = list; col.appendChild(list); cols.appendChild(col);
         });
         tm.appendChild(cols);
@@ -328,7 +388,15 @@
     }
     function nudge(dir) {
       var s = stepSize(), v = parseFloat(inp.value);
-      if (isNaN(v)) v = lo();
+      if (isNaN(v)) {
+        var start = parseFloat(inp.getAttribute('data-start'));
+        if (dir > 0 && isFinite(start)) {
+          inp.value = start;
+          fire(inp, 'input'); fire(inp, 'change'); sync();
+          return;
+        }
+        v = lo();
+      }
       var n = Math.min(hi(), Math.max(lo(), v + dir * s));
       n = +n.toFixed((String(s).split('.')[1] || '').length);
       inp.value = n;
