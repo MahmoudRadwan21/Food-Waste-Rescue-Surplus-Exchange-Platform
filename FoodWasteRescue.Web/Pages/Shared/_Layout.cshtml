@@ -143,7 +143,10 @@
 
 <script src="~/js/site.js" asp-append-version="true"></script>
 <script src="~/js/ui-select.js" asp-append-version="true"></script>
-<partial name="_UiControls" />
+@if (!Context.Request.Path.StartsWithSegments("/Provider", StringComparison.OrdinalIgnoreCase))
+{
+    <partial name="_UiControls" />
+}
 @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

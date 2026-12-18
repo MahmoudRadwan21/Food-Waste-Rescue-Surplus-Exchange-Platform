@@ -1,23 +1,78 @@
 @page
 @model FoodWasteRescue.Web.Pages.Admin.IndexModel
-@{ ViewData["Title"] = "Admin overview"; }
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
+@{
+    ViewData["Title"] = "Admin overview";
+}
+
 <div class="page-head">
- <div><h1>Admin Dashboard</h1><p>Monitor platform activity, complaints, listings and collection requests.</p></div>
- <a class="btn btn-ghost" href="/Admin/Notifications">Notifications (@Model.UnreadNotifications unread)</a>
+    <div>
+        <h1>Admin overview</h1>
+        <p>Monitor platform activity, approvals, complaints, listings and collection requests.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="/Admin/Notifications">Notifications (@Model.UnreadNotifications unread)</a>
 </div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
- <article class="card"><span class="muted">Open complaints</span><h2>@Model.OpenComplaints</h2><a href="/Admin/Complaints">Review complaints</a></article>
- <article class="card"><span class="muted">All complaints</span><h2>@Model.TotalComplaints</h2></article>
- <article class="card"><span class="muted">Available listings</span><h2>@Model.ActiveListings</h2><a href="/Admin/Listings">Monitor listings</a></article>
- <article class="card"><span class="muted">Pending requests</span><h2>@Model.PendingRequests</h2><a href="/Admin/Requests">Monitor requests</a></article>
- <article class="card"><span class="muted">Completed collections</span><h2>@Model.CompletedCollections</h2><a href="/Admin/Reports">View reports</a></article>
+
+<div class="stat-grid">
+    <article class="card stat">
+        <div class="label">Open complaints</div>
+        <div class="value">@Model.OpenComplaints</div>
+        <div class="note-line"><a href="/Admin/Complaints">Review complaints</a> &middot; @Model.TotalComplaints total</div>
+    </article>
+    <article class="card stat">
+        <div class="label">Pending approvals</div>
+        <div class="value">@Model.PendingApprovals</div>
+        <div class="note-line"><a href="/Admin/Approvals">Review approvals</a></div>
+    </article>
+    <article class="card stat">
+        <div class="label">Available listings</div>
+        <div class="value">@Model.ActiveListings</div>
+        <div class="note-line"><a href="/Admin/Listings">Monitor listings</a></div>
+    </article>
+    <article class="card stat">
+        <div class="label">Pending requests</div>
+        <div class="value">@Model.PendingRequests</div>
+        <div class="note-line"><a href="/Admin/Requests">Monitor requests</a></div>
+    </article>
+    <article class="card stat">
+        <div class="label">Completed collections</div>
+        <div class="value">@Model.CompletedCollections</div>
+        <div class="note-line"><a href="/Admin/Reports">View reports</a></div>
+    </article>
 </div>
-<section class="card" style="margin-top:18px">
- <div class="card-head"><h2>Latest complaints</h2><a href="/Admin/Complaints">View all</a></div>
- @if (Model.RecentComplaints.Count == 0) { <p class="muted">No complaints have been submitted.</p> }
- else {
- <div class="table-wrap"><table class="table"><thead><tr><th>Subject</th><th>Submitted by</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
- @foreach (var c in Model.RecentComplaints) { <tr><td>@c.Subject</td><td>@c.FiledBy</td><td>@c.Date.ToString("dd MMM yyyy")</td><td><span class="badge">@c.Status</span></td><td><a href="/Admin/Complaints">Open</a></td></tr> }
- </tbody></table></div>
- }
+
+<section class="card">
+    <div class="card-head">
+        <h2>Latest complaints</h2>
+        <a class="btn btn-ghost btn-sm" href="/Admin/Complaints">View all</a>
+    </div>
+    @if (Model.RecentComplaints.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No complaints yet</h3>
+            <p>Complaints submitted by providers and recipients will appear here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Subject</th><th>Filed by</th><th>Date</th><th>Status</th><th class="col-actions" aria-label="Actions"></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var c in Model.RecentComplaints)
+                {
+                    <tr>
+                        <td class="cell-main wrap-anywhere"><strong>@c.Subject</strong></td>
+                        <td data-label="Filed by">@c.FiledBy</td>
+                        <td data-label="Date" class="muted nowrap">@Stamp(c.Date)</td>
+                        <td data-label="Status"><span class="@Badge(c.Status)">@c.Status</span></td>
+                        <td class="cell-actions"><a class="btn btn-ghost btn-sm" href="/Admin/Complaints#c-@c.Id">Review</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>

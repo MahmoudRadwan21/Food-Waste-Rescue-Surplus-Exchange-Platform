@@ -1,58 +1,71 @@
 @page
 @model ReportsModel
 @using System.Globalization
+@using RModel = FoodWasteRescue.Web.Pages.Recipient.ReportsModel
 @{
     ViewData["Title"] = "My report";
     var inv = CultureInfo.InvariantCulture;
     var rows = Model.MonthRows;
-    var now = Model.Now;
+    var p = Model.Period;
     var prev = Model.Prev;
     var today = DateTime.Today;
+    var span = Model.Months;
+
     var spanLabel = Model.Custom
-        ? $"{Model.From:d MMM yyyy} to {Model.To:d MMM yyyy}"
-        : $"Last {Model.Months} months";
+        ? $"{Model.From:dd MMM yyyy} – {Model.To:dd MMM yyyy}"
+        : $"last {span} months";
     var csvUrl = Model.Custom
         ? $"/Recipient/Reports?handler=csv&from={Model.From!.Value.ToString("yyyy-MM-dd", inv)}&to={Model.To!.Value.ToString("yyyy-MM-dd", inv)}"
-        : $"/Recipient/Reports?handler=csv&months={Model.Months}";
+        : $"/Recipient/Reports?handler=csv&months={span}";
 
-    string Num(decimal v) => v.ToString("0.##", inv);
     string F(double v) => v.ToString("0.##", inv);
+    string Stamp(DateTime dt) => dt.ToString("dd MMM yyyy, HH:mm", inv);
 
-    // delta pill: (css class, text) - "up" is good for every KPI on this page
-    (string Cls, string Text)? Delta(decimal cur, decimal before, string upWord = "new")
+    (string DirCls, string ToneCls, string Text)? Delta(decimal cur, decimal before, string unitSuffix = "")
     {
         if (!Model.HasPrev) return null;
         var d = cur - before;
-        if (d > 0) return ("rp-up", "+" + Num(d) + " " + upWord);
-        if (d < 0) return ("rp-down", "-" + Num(-d));
-        return ("rp-same", "no change");
+        if (d > 0) return ("rp-up", "rp-tone-good", "+" + RModel.Qty(d) + unitSuffix);
+        if (d < 0) return ("rp-down", "rp-tone-bad", "-" + RModel.Qty(-d) + unitSuffix);
+        return ("rp-same", "rp-tone-same", "no change");
     }
 
-    string Spark(IReadOnlyList<double> v)
+    (string DirCls, string ToneCls, string Text)? RatingDelta(double? cur, double? before)
     {
-        if (v.Count < 2) return "";
-        double min = v.Min(), max = v.Max(), span = max - min;
-        var pts = string.Join(" ", v.Select((val, i) =>
-        {
-            var x = i * 100.0 / (v.Count - 1);
-            var y = span <= 0 ? 14 : 25 - (val - min) / span * 22;
-            return F(x) + "," + F(y);
-        }));
-        return "<svg class=\"rp-spark\" viewBox=\"0 0 100 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><polygon points=\"0,28 "
-            + pts + " 100,28\"></polygon><polyline points=\"" + pts + "\"></polyline></svg>";
+        if (!Model.HasPrev || cur is null || before is null) return null;
+        var d = Math.Round(cur.Value - before.Value, 1);
+        if (d > 0) return ("rp-up", "rp-tone-good", "+" + d.ToString("0.0", inv));
+        if (d < 0) return ("rp-down", "rp-tone-bad", d.ToString("0.0", inv));
+        return ("rp-same", "rp-tone-same", "no change");
     }
 
-    // chart scale: 4 steps, whole numbers
-    var maxVal = rows.Count == 0 ? 0 : rows.Max(m => Math.Max(m.Requests, m.Collected));
-    var step = Math.Max(1, (int)Math.Ceiling(Math.Max(4, maxVal) / 4.0));
-    var top = step * 4;
-    var busiest = rows.Count == 0 ? null : rows.OrderByDescending(m => m.Requests).First();
-    var ratingSeries = rows.Where(m => m.Rating.HasValue).Select(m => m.Rating!.Value).ToList();
+    var monthLabels = rows.Select(m => m.Month.ToString("MMM yyyy", inv)).ToList();
+
+    var reqParts = new List<string>();
+    if (p.Accepted > 0) reqParts.Add($"{p.Accepted} accepted");
+    if (p.Pending > 0) reqParts.Add($"{p.Pending} pending");
+    if (p.Rejected > 0) reqParts.Add($"{p.Rejected} rejected");
+    if (p.Cancelled > 0) reqParts.Add($"{p.Cancelled} cancelled");
+    var reqSub = reqParts.Count > 0 ? string.Join(" · ", reqParts) : "no requests yet";
+
+    // Activity chart scale
+    var actMax = rows.Count == 0 ? 0 : rows.Max(m => Math.Max(m.Requests, Math.Max(m.Accepted, m.Collected)));
+    var actStep = Math.Max(1, (int)Math.Ceiling(Math.Max(4, actMax) / 4.0));
+    var actTop = actStep * 4;
+
+    // Rescue impact chart scale
+    var impMax = rows.Count == 0 ? 0m : rows.Max(m => Math.Max(m.Meals, m.Kg));
+    var impStep = Math.Max(1, (int)Math.Ceiling(Math.Max(4.0, (double)impMax) / 4.0));
+    var impTop = impStep * 4;
+
+    var busiestAct = rows.Count == 0 ? null : rows.OrderByDescending(m => m.Requests).First();
+    var busiestImp = rows.Count == 0 ? null : rows.OrderByDescending(m => m.Meals + m.Kg).First();
     var spanClass = rows.Count <= 3 ? "rp-span-3" : rows.Count <= 6 ? "rp-span-6" : "rp-span-12";
-    var prevWord = $"vs previous {Model.Months} months";
+    var prevLabel = $"vs previous {span} months";
 }
 <partial name="_RcptStyles" />
 <link rel="stylesheet" href="~/css/recipient.css" asp-append-version="true" />
+
 <div class="rc">
     <div class="page-head">
         <div>
@@ -60,6 +73,7 @@
             <p>What you requested, collected and rated, with how it compares to before.</p>
         </div>
     </div>
+    <p class="rp-print-meta">Period: @spanLabel &middot; Generated on @Stamp(DateTime.Now)</p>
 
     <div class="rp-tools">
         <nav class="rp-range" aria-label="Timeframe">
@@ -73,7 +87,6 @@
             <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Print / Save as PDF</button>
         </div>
     </div>
-    <p class="rp-print-meta">@spanLabel</p>
 
     @if (Model.Sent == 0)
     {
@@ -82,114 +95,323 @@
         </section>
     }
 
-    <section class="card rp-kpis" aria-label="Summary">
-        <dl class="rp-numbers">
+    <!-- Card 1: Your activity -->
+    <section class="card" aria-label="Your activity">
+        <h2 class="rp-h2">Your activity (@spanLabel)</h2>
+        <dl class="rp-numbers rp-four">
             <div>
                 <dt>Requests sent</dt>
-                <dd>@Model.Sent
-                    @if (Delta(now.Sent, prev.Sent) is var d1 && d1 is not null) { <span class="rp-trend @d1.Value.Cls"><span class="rp-arrow"></span>@d1.Value.Text</span> }
+                <dd>
+                    <span>@p.Sent</span>
+                    @if (Delta(p.Sent, prev.Sent) is var d1 && d1 is not null)
+                    {
+                        <span class="rp-trend @d1.Value.DirCls @d1.Value.ToneCls"><span class="rp-arrow"></span><b>@d1.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
+                    <small>@reqSub</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.Requests).ToList(), monthLabels, v => $"{v:0} {(v == 1 ? "request" : "requests")}"))</div>
                 </dd>
-                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Requests).ToList()))</dd>
             </div>
+
             <div>
                 <dt>Accepted</dt>
-                <dd>@Model.Accepted
-                    @if (Delta(now.Accepted, prev.Accepted) is var d2 && d2 is not null) { <span class="rp-trend @d2.Value.Cls"><span class="rp-arrow"></span>@d2.Value.Text</span> }
+                <dd>
+                    <span>@p.Accepted</span>
+                    @if (Delta(p.Accepted, prev.Accepted) is var d2 && d2 is not null)
+                    {
+                        <span class="rp-trend @d2.Value.DirCls @d2.Value.ToneCls"><span class="rp-arrow"></span><b>@d2.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
                     <small>@Model.AcceptRate.ToString("0", inv)% accept rate</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.Accepted).ToList(), monthLabels, v => $"{v:0} accepted"))</div>
                 </dd>
-                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Accepted).ToList()))</dd>
             </div>
+
             <div>
-                <dt>Collected</dt>
-                <dd>@Model.Completed
-                    @if (Delta(now.Completed, prev.Completed) is var d3 && d3 is not null) { <span class="rp-trend @d3.Value.Cls"><span class="rp-arrow"></span>@d3.Value.Text</span> }
-                    <small>pickups completed</small>
+                <dt>Completed pickups</dt>
+                <dd>
+                    <span>@p.Completed</span>
+                    @if (Delta(p.Completed, prev.Completed) is var d3 && d3 is not null)
+                    {
+                        <span class="rp-trend @d3.Value.DirCls @d3.Value.ToneCls"><span class="rp-arrow"></span><b>@d3.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
+                    <small>@(p.Accepted > 0 ? $"{Model.PickupRate.ToString("0", inv)}% of accepted" : "pickups completed")</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.Collected).ToList(), monthLabels, v => $"{v:0} {(v == 1 ? "pickup" : "pickups")}"))</div>
                 </dd>
-                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Collected).ToList()))</dd>
             </div>
+
             <div>
-                <dt>Food collected</dt>
-                <dd>@Num(Model.Kg)<small>kg</small>
-                    @if (Delta(now.Kg, prev.Kg) is var d4 && d4 is not null) { <span class="rp-trend @d4.Value.Cls"><span class="rp-arrow"></span>@d4.Value.Text</span> }
-                </dd>
-                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Kg).ToList()))</dd>
-            </div>
-            <div>
-                <dt>Average rating</dt>
-                @if (Model.AvgRating is double avg)
+                <dt>Average rating given</dt>
+                @if (p.AvgRating is double avg)
                 {
-                    <dd>@avg.ToString("0.0", inv)
-                        @if (Model.HasPrev && prev.Rating is double pr)
+                    var fillPct = Math.Clamp(avg / 5.0 * 100.0, 0, 100).ToString("0.#", inv);
+                    <dd>
+                        <span class="rp-val-row">
+                            <span>@avg.ToString("0.0", inv)</span>
+                            <span class="rp-rating-stars" aria-label="@avg.ToString("0.0", inv) out of 5 stars"><i style="--fill:@(fillPct)%"></i></span>
+                        </span>
+                        @if (RatingDelta(p.AvgRating, prev.AvgRating) is var dr && dr is not null)
                         {
-                            var dr = Math.Round(avg - pr, 1);
-                            <span class="rp-trend @(dr > 0 ? "rp-up" : dr < 0 ? "rp-down" : "rp-same")"><span class="rp-arrow"></span>@(dr > 0 ? "+" + dr.ToString("0.0", inv) + " new" : dr < 0 ? dr.ToString("0.0", inv) : "no change")</span>
+                            <span class="rp-trend @dr.Value.DirCls @dr.Value.ToneCls"><span class="rp-arrow"></span><b>@dr.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
                         }
-                        <small>@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings")</small>
+                        <small>@p.RatingCount @(p.RatingCount == 1 ? "rating" : "ratings") submitted</small>
+                        <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => m.Rating).ToList(), monthLabels, v => $"{v:0.0} / 5", "no ratings"))</div>
                     </dd>
                 }
                 else
                 {
-                    <dd class="rp-none">-<small>No ratings yet</small></dd>
+                    <dd class="rp-none">
+                        <span>No ratings yet</span>
+                        <small>Rate completed pickups to track quality</small>
+                        <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => m.Rating).ToList(), monthLabels, v => $"{v:0.0} / 5", "no ratings"))</div>
+                    </dd>
                 }
-                <dd class="rp-spark-wrap">@Html.Raw(Spark(ratingSeries))</dd>
             </div>
         </dl>
-        @if (Model.HasPrev)
-        {
-            <p class="rp-note">Deltas compare with the previous @Model.Months months.</p>
-        }
     </section>
 
-    <section class="card">
-        <h2 class="rp-h2">Requests and collections by month</h2>
-        <ul class="rp-legend">
-            <li><span class="rp-key rp-bar-req"></span>Requests sent</li>
-            <li><span class="rp-key rp-bar-done"></span>Collected</li>
-        </ul>
-        <figure class="rp-chart @spanClass @(rows.Count > 6 ? "rp-dense" : "")" role="img" aria-label="Grouped bars of requests sent and collected, per month">
-            <div class="rp-plot">
-                <div class="rp-grid">
-                    @for (var t = 4; t >= 0; t--)
+    <!-- Card 2: Rescue impact -->
+    <section class="card" aria-label="Rescue impact">
+        <h2 class="rp-h2">Rescue impact</h2>
+        <dl class="rp-numbers rp-four">
+            <div>
+                <dt>Meals collected</dt>
+                <dd>
+                    <span>@RModel.Compact(p.Meals)</span>
+                    @if (Delta(p.Meals, prev.Meals) is var dm && dm is not null)
                     {
-                        <div class="rp-tick"><span>@(t * step)</span></div>
+                        <span class="rp-trend @dm.Value.DirCls @dm.Value.ToneCls"><span class="rp-arrow"></span><b>@dm.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
                     }
-                </div>
-                <div class="rp-cols">
-                    @foreach (var m in rows)
+                    <small>from completed pickups</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.Meals).ToList(), monthLabels, v => RModel.FormatUnit("meals", (decimal)(v ?? 0))))</div>
+                </dd>
+            </div>
+
+            <div>
+                <dt>Food rescued (kg)</dt>
+                <dd>
+                    <span>@RModel.Compact(p.Kg)</span>
+                    @if (Delta(p.Kg, prev.Kg, " kg") is var dk && dk is not null)
                     {
-                        var isNow = m.Month.Year == today.Year && m.Month.Month == today.Month;
-                        <div class="rp-col" title="@m.Month.ToString("MMMM yyyy", inv): @m.Requests sent, @m.Collected collected">
-                            <div class="rp-pair">
-                                <div class="rp-bar rp-bar-req" style="--v:@F(m.Requests * 100.0 / top)"><span class="rp-val">@m.Requests</span></div>
-                                <div class="rp-bar rp-bar-done" style="--v:@F(m.Collected * 100.0 / top)"><span class="rp-val">@m.Collected</span></div>
+                        <span class="rp-trend @dk.Value.DirCls @dk.Value.ToneCls"><span class="rp-arrow"></span><b>@dk.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
+                    <small>weighed surplus collected</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.Kg).ToList(), monthLabels, v => $"{RModel.Qty((decimal)(v ?? 0))} kg"))</div>
+                </dd>
+            </div>
+
+            <div>
+                <dt>Providers worked with</dt>
+                <dd>
+                    <span>@p.ProvidersCompleted</span>
+                    @if (Delta(p.ProvidersCompleted, prev.ProvidersCompleted) is var dp && dp is not null)
+                    {
+                        <span class="rp-trend @dp.Value.DirCls @dp.Value.ToneCls"><span class="rp-arrow"></span><b>@dp.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
+                    <small>@(p.ProvidersRequested > 0 ? $"out of {p.ProvidersRequested} requested" : "active partner providers")</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.ProvidersCompleted).ToList(), monthLabels, v => $"{v:0} {(v == 1 ? "provider" : "providers")}"))</div>
+                </dd>
+            </div>
+
+            <div>
+                <dt>Other units collected</dt>
+                <dd>
+                    <span>@RModel.Compact(p.OtherTotal)</span>
+                    @if (Delta(p.OtherTotal, prev.OtherTotal) is var dot && dot is not null)
+                    {
+                        <span class="rp-trend @dot.Value.DirCls @dot.Value.ToneCls"><span class="rp-arrow"></span><b>@dot.Value.Text</b> <span class="rp-vs">@prevLabel</span></span>
+                    }
+                    <small>@(Model.OtherUnits.Count == 0 ? "no other unit types" : $"{Model.OtherUnits.Count} unit {(Model.OtherUnits.Count == 1 ? "type" : "types")}")</small>
+                    <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(rows.Select(m => (double?)m.OtherTotal).ToList(), monthLabels, v => $"{RModel.Qty((decimal)(v ?? 0))} other {(v == 1 ? "unit" : "units")}"))</div>
+                </dd>
+            </div>
+        </dl>
+
+        @if (Model.OtherUnits.Count > 0)
+        {
+            <div class="rp-other-wrap">
+                <p class="rp-other-title">Other rescued units (completed pickups)</p>
+                <div class="rp-other-grid">
+                    @foreach (var u in Model.OtherUnits)
+                    {
+                        var du = Delta(u.Quantity, u.PrevQuantity);
+                        var series = rows.Select(m => (double?)m.OtherUnits.GetValueOrDefault(u.Unit)).ToList();
+                        <div class="rp-other-item">
+                            <div class="rp-other-head">
+                                <span class="rp-other-name">@RModel.UnitHeading(u.Unit)</span>
+                                <span class="rp-other-val">@RModel.Compact(u.Quantity)</span>
                             </div>
-                            <div class="rp-m">@m.Month.ToString("MMM", inv)@(isNow ? "*" : "")</div>
+                            @if (du is not null)
+                            {
+                                <span class="rp-trend @du.Value.DirCls @du.Value.ToneCls"><span class="rp-arrow"></span><b>@du.Value.Text</b><span class="rp-vs">@prevLabel</span></span>
+                            }
+                            <div class="rp-spark-wrap">@Html.Raw(Model.SparkHtml(series, monthLabels, v => RModel.FormatUnit(u.Unit, (decimal)(v ?? 0))))</div>
                         </div>
                     }
                 </div>
             </div>
-        </figure>
-        <p class="rp-note">
-            @if (rows.Any(m => m.Month.Year == today.Year && m.Month.Month == today.Month)) { <text>* Current month, still in progress. </text> }
-            @if (busiest is not null && busiest.Requests > 0) { <text>Busiest month: @busiest.Month.ToString("MMMM yyyy", inv) (@busiest.Requests @(busiest.Requests == 1 ? "request" : "requests")).</text> }
-        </p>
-        <details class="uic-tt">
-            <summary>View as table</summary>
-            <table class="table">
-                <thead><tr><th>Month</th><th>Requests</th><th>Accepted</th><th>Collected</th><th>Kg</th></tr></thead>
-                <tbody>
-                    @foreach (var m in rows)
-                    {
-                        <tr><td>@m.Month.ToString("MMM yyyy", inv)</td><td>@m.Requests</td><td>@m.Accepted</td><td>@m.Collected</td><td>@Num(m.Kg)</td></tr>
-                    }
-                </tbody>
-            </table>
+        }
+    </section>
+
+    <!-- Card 3: Interactive monthly chart -->
+    <section class="card" aria-label="Monthly breakdown">
+        <div class="rp-card-head">
+            <h2 class="rp-h2">Last @span months</h2>
+            <div class="rp-tabs" role="tablist" aria-label="Chart view">
+                <button type="button" class="rp-tab is-active" role="tab" aria-selected="true" data-rp-tab="activity">Activity</button>
+                <button type="button" class="rp-tab" role="tab" aria-selected="false" data-rp-tab="impact">Rescue impact</button>
+            </div>
+        </div>
+
+        <!-- Tab 1: Activity -->
+        <div class="rp-panel" data-rp-panel="activity">
+            <ul class="rp-legend">
+                <li><span class="rp-key rp-c-req"></span>Requests sent</li>
+                <li><span class="rp-key rp-c-acc"></span>Accepted</li>
+                <li><span class="rp-key rp-c-done"></span>Completed pickups</li>
+            </ul>
+            <figure class="rp-chart @spanClass @(rows.Count > 6 ? "rp-dense" : "")" role="img" aria-label="Grouped bars of requests sent, accepted and completed pickups per month">
+                <div class="rp-plot">
+                    <div class="rp-grid">
+                        @for (var t = 4; t >= 0; t--)
+                        {
+                            <div class="rp-tick"><span>@(t * actStep)</span></div>
+                        }
+                    </div>
+                    <div class="rp-cols">
+                        @foreach (var m in rows)
+                        {
+                            var isNow = m.Month.Year == today.Year && m.Month.Month == today.Month;
+                            <div class="rp-col" tabindex="0">
+                                <div class="rp-pair">
+                                    <div class="rp-bar rp-c-req" style="--v:@F(m.Requests * 100.0 / actTop)"><span class="rp-val">@m.Requests</span></div>
+                                    <div class="rp-bar rp-c-acc" style="--v:@F(m.Accepted * 100.0 / actTop)"><span class="rp-val">@m.Accepted</span></div>
+                                    <div class="rp-bar rp-c-done" style="--v:@F(m.Collected * 100.0 / actTop)"><span class="rp-val">@m.Collected</span></div>
+                                </div>
+                                <div class="rp-m">@m.Month.ToString("MMM", inv)@(isNow ? "*" : "")</div>
+                                <div class="rp-tip" role="tooltip">
+                                    <strong>@m.Month.ToString("MMMM yyyy", inv)</strong>
+                                    <dl>
+                                        <div><dt><span class="rp-key rp-c-req" aria-hidden="true"></span>Requests sent</dt><dd>@m.Requests</dd></div>
+                                        <div><dt><span class="rp-key rp-c-acc" aria-hidden="true"></span>Accepted</dt><dd>@m.Accepted</dd></div>
+                                        <div><dt><span class="rp-key rp-c-done" aria-hidden="true"></span>Completed pickups</dt><dd>@m.Collected</dd></div>
+                                        <div class="rp-tip-sep"><dt>Meals / kg</dt><dd>@RModel.Qty(m.Meals) / @RModel.Qty(m.Kg)</dd></div>
+                                        @if (m.OtherUnits.Count > 0)
+                                        {
+                                            <div class="rp-tip-sub"><dt>Other units</dt><dd>@string.Join(", ", m.OtherUnits.OrderByDescending(x => x.Value).Select(x => RModel.FormatUnit(x.Key, x.Value)))</dd></div>
+                                        }
+                                    </dl>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </figure>
+            <p class="rp-note">
+                @if (rows.Any(m => m.Month.Year == today.Year && m.Month.Month == today.Month)) { <text>* Current month, still in progress. </text> }
+                @if (busiestAct is not null && busiestAct.Requests > 0) { <text>Busiest month: @busiestAct.Month.ToString("MMMM yyyy", inv) (@busiestAct.Requests @(busiestAct.Requests == 1 ? "request" : "requests")).</text> }
+            </p>
+        </div>
+
+        <!-- Tab 2: Rescue impact -->
+        <div class="rp-panel" data-rp-panel="impact" hidden>
+            <ul class="rp-legend">
+                <li><span class="rp-key rp-c-meal"></span>Meals</li>
+                <li><span class="rp-key rp-c-kg"></span>Kg</li>
+                <li><span class="rp-key rp-dot rp-c-other"></span>Other units (pill above month)</li>
+            </ul>
+            <figure class="rp-chart @spanClass @(rows.Count > 6 ? "rp-dense" : "")" role="img" aria-label="Grouped bars of meals and kilograms collected per month">
+                <div class="rp-plot">
+                    <div class="rp-grid">
+                        @for (var t = 4; t >= 0; t--)
+                        {
+                            <div class="rp-tick"><span>@(t * impStep)</span></div>
+                        }
+                    </div>
+                    <div class="rp-cols">
+                        @foreach (var m in rows)
+                        {
+                            var isNow = m.Month.Year == today.Year && m.Month.Month == today.Month;
+                            var otherLabel = string.Join(", ", m.OtherUnits.OrderByDescending(x => x.Value).Select(x => RModel.FormatUnit(x.Key, x.Value)));
+                            <div class="rp-col" tabindex="0">
+                                @if (m.OtherUnits.Count > 0)
+                                {
+                                    <span class="rp-col-flag" title="@otherLabel">+@m.OtherUnits.Count @(m.OtherUnits.Count == 1 ? "unit" : "units")</span>
+                                }
+                                <div class="rp-pair">
+                                    <div class="rp-bar rp-bar-2 rp-c-meal" style="--v:@F((double)m.Meals * 100.0 / impTop)"><span class="rp-val">@RModel.Qty(m.Meals)</span></div>
+                                    <div class="rp-bar rp-bar-2 rp-c-kg" style="--v:@F((double)m.Kg * 100.0 / impTop)"><span class="rp-val">@RModel.Qty(m.Kg)</span></div>
+                                </div>
+                                <div class="rp-m">@m.Month.ToString("MMM", inv)@(isNow ? "*" : "")</div>
+                                <div class="rp-tip" role="tooltip">
+                                    <strong>@m.Month.ToString("MMMM yyyy", inv)</strong>
+                                    <dl>
+                                        <div><dt><span class="rp-key rp-c-meal" aria-hidden="true"></span>Meals</dt><dd>@RModel.Qty(m.Meals)</dd></div>
+                                        <div><dt><span class="rp-key rp-c-kg" aria-hidden="true"></span>Kg</dt><dd>@RModel.Qty(m.Kg)</dd></div>
+                                        @if (m.OtherUnits.Count > 0)
+                                        {
+                                            var firstOther = true;
+                                            foreach (var ou in m.OtherUnits.OrderByDescending(x => x.Value))
+                                            {
+                                                <div class="@(firstOther ? "rp-tip-sep" : "")"><dt><span class="rp-key rp-dot rp-c-other" aria-hidden="true"></span>@RModel.UnitHeading(ou.Key)</dt><dd>@RModel.Qty(ou.Value)</dd></div>
+                                                firstOther = false;
+                                            }
+                                        }
+                                    </dl>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </figure>
+            <p class="rp-note">
+                @if (rows.Any(m => m.Month.Year == today.Year && m.Month.Month == today.Month)) { <text>* Current month, still in progress. </text> }
+                @if (busiestImp is not null && (busiestImp.Meals > 0 || busiestImp.Kg > 0)) { <text>Highest impact month: @busiestImp.Month.ToString("MMMM yyyy", inv) (@RModel.FormatUnit("meals", busiestImp.Meals), @RModel.Qty(busiestImp.Kg) kg).</text> }
+            </p>
+        </div>
+
+        <details class="rp-data">
+            <summary>View full monthly breakdown as table</summary>
+            <div class="table-wrap">
+                <table class="table table-compact rp-num">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Requests</th>
+                            <th>Accepted</th>
+                            <th>Completed</th>
+                            <th>Meals</th>
+                            <th>kg</th>
+                            <th class="rp-other-col">Other units</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in rows.AsEnumerable().Reverse())
+                        {
+                            var oTxt = m.OtherUnits.Count == 0
+                                ? "—"
+                                : string.Join(", ", m.OtherUnits.OrderByDescending(x => x.Value).Select(x => RModel.FormatUnit(x.Key, x.Value)));
+                            <tr>
+                                <td class="rp-month-cell">
+                                    <strong>@m.Month.ToString("MMMM yyyy", inv)</strong>
+                                    @if (m.Month.Year == today.Year && m.Month.Month == today.Month) { <span class="rp-pill">In progress</span> }
+                                </td>
+                                <td>@m.Requests</td>
+                                <td>@m.Accepted</td>
+                                <td>@m.Collected</td>
+                                <td>@RModel.Qty(m.Meals)</td>
+                                <td>@RModel.Qty(m.Kg)</td>
+                                <td class="rp-other-cell">@oTxt</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
         </details>
     </section>
 
+    <!-- Bottom two-column detail cards -->
     <div class="rp-duo rp-top">
         <section class="card">
-            <h2 class="rp-h2">How your requests went</h2>
+            <h2 class="rp-h2">Request funnel</h2>
             <div class="rp-fun">
                 <div class="rp-rate">
                     <strong>@Model.AcceptRate.ToString("0", inv)%</strong>
@@ -245,29 +467,32 @@
         </section>
 
         <section class="card">
-            <h2 class="rp-h2">Your top providers</h2>
+            <div class="card-head">
+                <h2 class="rp-h2" style="margin:0">Your top providers</h2>
+                <span class="muted" style="font-size:13px">By completed pickups</span>
+            </div>
             @if (Model.Providers.Count == 0)
             {
                 <p class="rp-empty">No providers in this period.</p>
             }
             else
             {
-                var maxDone = Math.Max(1, Model.Providers.Max(p => p.Completed));
+                var maxDone = Math.Max(1, Model.Providers.Max(pr => pr.Completed));
                 <ol class="rp-rank">
                     @{ var rank = 0; }
-                    @foreach (var p in Model.Providers.Take(8))
+                    @foreach (var pr in Model.Providers.Take(8))
                     {
                         rank++;
                         <li>
-                            <strong><span class="rank@(rank == 1 ? " first" : "")">@rank</span>@p.Name</strong>
-                            <span class="num">@p.Completed collected<span class="rp-sub"> of @p.Sent @(p.Sent == 1 ? "request" : "requests")</span></span>
-                            <span class="rp-track"><span class="rp-fill" style="--w:@F(p.Completed * 100.0 / maxDone)"></span></span>
+                            <strong><span class="rank@(rank == 1 ? " first" : "")">@rank</span>@pr.Name</strong>
+                            <span class="num">@pr.Completed collected<span class="rp-sub"> of @pr.Sent @(pr.Sent == 1 ? "request" : "requests")</span></span>
+                            <span class="rp-track"><span class="rp-fill" style="--w:@F(pr.Completed * 100.0 / maxDone)"></span></span>
                         </li>
                     }
                 </ol>
             }
 
-            <h3 class="rp-h3">Collected by category</h3>
+            <h3 class="rp-h3">Food collected by category</h3>
             @if (Model.Categories.Count == 0)
             {
                 <p class="rp-empty">Nothing collected in this period.</p>
@@ -289,3 +514,256 @@
         </section>
     </div>
 </div>
+
+<div class="rp-spark-tip" id="rc-spark-tip" role="tooltip" aria-hidden="true"></div>
+<div class="rp-bar-tip" id="rc-bar-tip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+    (function () {
+        var barTip = document.getElementById('rc-bar-tip');
+        function hideBarTip() { if (!barTip) return; barTip.classList.remove('is-open'); barTip.setAttribute('aria-hidden', 'true'); }
+
+        // Chart tab switcher
+        var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-rp-tab]'));
+        var panels = Array.prototype.slice.call(document.querySelectorAll('[data-rp-panel]'));
+        tabs.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var target = btn.getAttribute('data-rp-tab');
+                tabs.forEach(function (t) {
+                    var on = t === btn;
+                    t.classList.toggle('is-active', on);
+                    t.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+                hideBarTip();
+                panels.forEach(function (panel) {
+                    panel.hidden = panel.getAttribute('data-rp-panel') !== target;
+                });
+            });
+        });
+
+        // Floating sparkline tooltip
+        var tip = document.getElementById('rc-spark-tip');
+        if (!tip) return;
+        function showTip(pt) {
+            var txt = pt.getAttribute('data-tip');
+            if (!txt) return;
+            tip.textContent = txt;
+            tip.classList.add('is-open');
+            tip.setAttribute('aria-hidden', 'false');
+            var r = pt.getBoundingClientRect();
+            var tw = tip.offsetWidth;
+            var th = tip.offsetHeight;
+            var left = Math.max(8, Math.min(window.innerWidth - tw - 8, r.left + r.width / 2 - tw / 2));
+            var top = r.top - th - 8;
+            if (top < 8) top = r.bottom + 8;
+            tip.style.left = left + 'px';
+            tip.style.top = top + 'px';
+        }
+        function hideTip() {
+            tip.classList.remove('is-open');
+            tip.setAttribute('aria-hidden', 'true');
+        }
+        document.querySelectorAll('.rc .rp-spark-pt').forEach(function (pt) {
+            pt.addEventListener('mouseenter', function () { showTip(pt); });
+            pt.addEventListener('focus', function () { showTip(pt); });
+            pt.addEventListener('mouseleave', hideTip);
+            pt.addEventListener('blur', hideTip);
+        });
+        window.addEventListener('scroll', function () { hideTip(); hideBarTip(); }, { passive: true });
+        window.addEventListener('resize', hideBarTip, { passive: true });
+
+        // Floating column tooltip (geometry-aware across 3/6/12m: above short bars, tight beside tall bars, clears pills & neighbors)
+        function rectOverlapArea(ax1, ay1, ax2, ay2, bx1, by1, bx2, by2) {
+            var ox = Math.max(0, Math.min(ax2, bx2) - Math.max(ax1, bx1));
+            var oy = Math.max(0, Math.min(ay2, by2) - Math.max(ay1, by1));
+            return ox * oy;
+        }
+
+        function getColVisualRects(col) {
+            var rects = [];
+            col.querySelectorAll('.rp-bar').forEach(function (b) {
+                var r = b.getBoundingClientRect();
+                if (r.width > 0 && r.height > 1) {
+                    rects.push({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
+                }
+            });
+            col.querySelectorAll('.rp-val').forEach(function (v) {
+                var r = v.getBoundingClientRect();
+                if (r.width > 0 && r.height > 0) {
+                    rects.push({ left: r.left - 2, top: r.top - 2, right: r.right + 2, bottom: r.bottom + 2 });
+                }
+            });
+            return rects;
+        }
+
+        function getBarsBounds(col, filterTop, filterBottom) {
+            var left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+            var useFilter = (typeof filterTop === 'number' && typeof filterBottom === 'number');
+
+            col.querySelectorAll('.rp-bar').forEach(function (b) {
+                var r = b.getBoundingClientRect();
+                if (r.width === 0 && r.left === 0 && r.right === 0) return;
+                if (useFilter) {
+                    var valEl = b.querySelector('.rp-val');
+                    var vr = valEl ? valEl.getBoundingClientRect() : r;
+                    var visTop = Math.min(r.top, vr.top);
+                    var visBottom = Math.max(r.bottom, vr.bottom);
+                    if (visBottom < filterTop - 4 || visTop > filterBottom + 4) return;
+                }
+                if (r.left < left) left = r.left;
+                if (r.right > right) right = r.right;
+                if (r.top < top) top = r.top;
+                if (r.bottom > bottom) bottom = r.bottom;
+            });
+
+            if (!useFilter) {
+                col.querySelectorAll('.rp-val').forEach(function (val) {
+                    var vr = val.getBoundingClientRect();
+                    if (vr.width === 0 && vr.height === 0) return;
+                    if (vr.left < left) left = vr.left;
+                    if (vr.right > right) right = vr.right;
+                    if (vr.top < top) top = vr.top;
+                    if (vr.bottom > bottom) bottom = vr.bottom;
+                });
+            }
+
+            if (!isFinite(left)) {
+                var cr = col.getBoundingClientRect();
+                return { left: cr.left, right: cr.right, top: cr.top, bottom: cr.bottom };
+            }
+            return { left: left, right: right, top: top, bottom: bottom };
+        }
+
+        function showBarTip(col) {
+            if (!barTip) return;
+            var tpl = col.querySelector('.rp-tip');
+            if (!tpl) return;
+            barTip.innerHTML = tpl.innerHTML;
+            barTip.classList.add('is-open');
+            barTip.setAttribute('aria-hidden', 'false');
+
+            var panel = col.closest('[data-rp-panel]') || col.closest('section') || document.body;
+            var plot = col.closest('.rp-plot') || col.parentElement;
+            var colsEl = col.closest('.rp-cols') || plot;
+            var cols = Array.prototype.slice.call(plot.querySelectorAll('.rp-col'));
+            var colIdx = cols.indexOf(col);
+            var spanCount = cols.length || 6;
+
+            var colsRect = colsEl.getBoundingClientRect();
+            var plotRect = plot.getBoundingClientRect();
+            var tw = barTip.offsetWidth;
+            var th = barTip.offsetHeight;
+            var gap = spanCount >= 12 ? 8 : 10;
+
+            // Strictly below legend & any "+N units" pills in this panel
+            var safeTop = Math.max(8, plotRect.top + 2);
+            var legend = panel.querySelector('.rp-legend');
+            if (legend) {
+                var lr = legend.getBoundingClientRect();
+                if (lr.height > 0) safeTop = Math.max(safeTop, lr.bottom + 8);
+            }
+            plot.querySelectorAll('.rp-col-flag').forEach(function (f) {
+                var fr = f.getBoundingClientRect();
+                if (fr.height > 0) safeTop = Math.max(safeTop, fr.bottom + 6);
+            });
+
+            // Strictly above month labels
+            var monthEl = col.querySelector('.rp-m');
+            var monthTop = monthEl ? monthEl.getBoundingClientRect().top : (colsRect.bottom - 28);
+            var safeBottom = Math.min(window.innerHeight - 8, monthTop - 6);
+            var safeLeft = Math.max(8, colsRect.left + 2);
+            var safeRight = Math.min(window.innerWidth - 8, colsRect.right - 2);
+            var plotMidX = (safeLeft + safeRight) / 2;
+
+            var allB = getBarsBounds(col);
+            var ownRects = getColVisualRects(col);
+            var otherRects = [];
+            cols.forEach(function (c) {
+                if (c === col) return;
+                otherRects = otherRects.concat(getColVisualRects(c));
+            });
+
+            function clampX(x) {
+                return Math.max(safeLeft, Math.min(safeRight - tw, x));
+            }
+            function clampY(y) {
+                var maxT = Math.max(safeTop, safeBottom - th);
+                return Math.max(safeTop, Math.min(maxT, y));
+            }
+
+            var candidates = [];
+
+            // 1) Directly above hovered bar group whenever headroom exists below pills/legend
+            var aboveTop = allB.top - th - 10;
+            if (aboveTop >= safeTop) {
+                var barMidX = (allB.left + allB.right) / 2;
+                candidates.push({ x: clampX(barMidX - tw / 2), y: aboveTop, pref: 0 });
+                candidates.push({ x: clampX(allB.right - tw), y: aboveTop, pref: 18 });
+                candidates.push({ x: clampX(allB.left), y: aboveTop, pref: 18 });
+            }
+
+            // 2) Tight beside the bars that actually enter the tooltip's vertical band (ignores zero-height bars)
+            var sideTop = clampY(Math.min(allB.top, safeTop + 6));
+            var sideB = getBarsBounds(col, sideTop, sideTop + th);
+            var sideCenterX = (sideB.left + sideB.right) / 2;
+            var preferRightSide = (colIdx >= 0) ? (colIdx < spanCount / 2) : (sideCenterX < plotMidX);
+            if (spanCount === 3 && colIdx === 1) preferRightSide = false;
+
+            var rightX = sideB.right + gap;
+            if (rightX + tw <= safeRight + 2) {
+                candidates.push({
+                    x: Math.min(safeRight - tw, rightX),
+                    y: sideTop,
+                    pref: preferRightSide ? 35 : 55
+                });
+            }
+
+            var leftX = sideB.left - tw - gap;
+            if (leftX >= safeLeft - 2) {
+                candidates.push({
+                    x: Math.max(safeLeft, leftX),
+                    y: sideTop,
+                    pref: preferRightSide ? 55 : 35
+                });
+            }
+
+            // 3) Narrow-viewport fallback
+            if (candidates.length === 0) {
+                var fallbackX = Math.max(8, Math.min(window.innerWidth - tw - 8, ((allB.left + allB.right) / 2) - tw / 2));
+                candidates.push({ x: fallbackX, y: clampY(aboveTop), pref: 500 });
+            }
+
+            var best = candidates[0];
+            var bestScore = Infinity;
+            var anchorX = (sideB.left + sideB.right) / 2;
+
+            candidates.forEach(function (cand) {
+                var x1 = cand.x, y1 = cand.y, x2 = x1 + tw, y2 = y1 + th;
+                var ownOverlap = 0;
+                ownRects.forEach(function (r) {
+                    ownOverlap += rectOverlapArea(x1, y1, x2, y2, r.left, r.top, r.right, r.bottom);
+                });
+                var otherOverlap = 0;
+                otherRects.forEach(function (r) {
+                    otherOverlap += rectOverlapArea(x1, y1, x2, y2, r.left, r.top, r.right, r.bottom);
+                });
+                var dist = Math.abs(((x1 + x2) / 2) - anchorX);
+                var score = ownOverlap * 1000 + otherOverlap * 10 + dist * 0.25 + cand.pref;
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = cand;
+                }
+            });
+
+            barTip.style.left = Math.round(best.x) + 'px';
+            barTip.style.top = Math.round(best.y) + 'px';
+        }
+
+        document.querySelectorAll('.rc .rp-col').forEach(function (col) {
+            col.addEventListener('mouseenter', function () { showBarTip(col); });
+            col.addEventListener('focus', function () { showBarTip(col); });
+            col.addEventListener('mouseleave', hideBarTip);
+            col.addEventListener('blur', hideBarTip);
+        });
+    })();
+</script>

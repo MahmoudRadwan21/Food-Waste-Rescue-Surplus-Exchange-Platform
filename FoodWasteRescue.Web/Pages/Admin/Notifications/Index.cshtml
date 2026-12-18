@@ -1,13 +1,60 @@
 @page
 @model FoodWasteRescue.Web.Pages.Admin.NotificationsModel
-@{ ViewData["Title"] = "Notifications"; }
-<div class="page-head"><div><h1>Notifications</h1><p>Updates related to your FoodWasteRescue account.</p></div>
- <form method="post" asp-page-handler="MarkAllRead"><button class="btn btn-ghost" type="submit">Mark all as read</button></form></div>
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
+@{
+    ViewData["Title"] = "Notifications";
+    var unread = Model.Notifications.Count(x => !x.IsRead);
+}
+
+<div class="page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p>Account approvals, new complaints and platform moderation updates.</p>
+    </div>
+    @if (unread > 0)
+    {
+        <form method="post" asp-page-handler="MarkAllRead">
+            <button class="btn btn-ghost btn-sm" type="submit">Mark all as read</button>
+        </form>
+    }
+</div>
+
 <section class="card">
- @if (Model.Notifications.Count == 0) { <p class="muted">You have no notifications.</p> }
- else {
- <div class="table-wrap"><table class="table"><thead><tr><th>Type</th><th>Message</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>
- @foreach (var n in Model.Notifications) { <tr><td>@n.Type</td><td>@n.Message</td><td>@n.Date.ToString("dd MMM yyyy HH:mm")</td><td>@(n.IsRead ? "Read" : "Unread")</td><td>@if (!n.IsRead) { <form method="post" asp-page-handler="MarkRead"><input type="hidden" name="notificationId" value="@n.Id" /><button class="btn btn-ghost" type="submit">Mark read</button></form> }</td></tr> }
- </tbody></table></div>
- }
+    @if (Model.Notifications.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No notifications yet</h3>
+            <p>Account approvals and complaint alerts will show up here.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Message</th><th>Type</th><th>Date</th><th>Status</th><th class="col-actions" aria-label="Actions"></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var n in Model.Notifications)
+                    {
+                        <tr>
+                            <td class="cell-main wrap-anywhere">@if (n.IsRead) { <span>@n.Message</span> } else { <strong>@n.Message</strong> }</td>
+                            <td data-label="Type">@n.Type</td>
+                            <td class="muted nowrap" data-label="Date">@Stamp(n.Date)</td>
+                            <td data-label="Status"><span class="@(n.IsRead ? "badge done" : "badge warn")">@(n.IsRead ? "Read" : "Unread")</span></td>
+                            <td class="@(n.IsRead ? null : "cell-actions")">
+                                @if (!n.IsRead)
+                                {
+                                    <form method="post" asp-page-handler="MarkRead">
+                                        <input type="hidden" name="notificationId" value="@n.Id" />
+                                        <button class="btn btn-ghost btn-sm" type="submit">Mark read</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>

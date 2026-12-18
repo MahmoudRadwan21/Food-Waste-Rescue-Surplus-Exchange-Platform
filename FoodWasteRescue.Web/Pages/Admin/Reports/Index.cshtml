@@ -1,24 +1,533 @@
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Reports.IndexModel
-@{ ViewData["Title"] = "Platform reports"; }
-<div class="page-head"><div><h1>Platform reports</h1><p>Statistical overview of accounts, listings, requests, collections and complaints.</p></div></div>
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
- <article class="card"><span class="muted">All users</span><h2>@Model.Totals.Users</h2><small>@Model.Totals.Providers providers · @Model.Totals.Recipients recipients</small></article>
- <article class="card"><span class="muted">Food listings</span><h2>@Model.Totals.Listings</h2><small>@Model.Totals.RemovedListings removed</small></article>
- <article class="card"><span class="muted">Requests</span><h2>@Model.Totals.Requests</h2><small>@Model.Totals.PendingRequests pending</small></article>
- <article class="card"><span class="muted">Completed collections</span><h2>@Model.Totals.CompletedCollections</h2></article>
- <article class="card"><span class="muted">Complaints</span><h2>@Model.Totals.Complaints</h2><small>@Model.Totals.OpenComplaints need attention</small></article>
+@using System.Globalization
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
+@using RModel = FoodWasteRescue.Web.Pages.Admin.Reports.IndexModel
+@{
+    ViewData["Title"] = "Platform reports";
+    var Inv = CultureInfo.InvariantCulture;
+    var span = Model.Span;
+    var top = Model.ChartTop;
+    var impactTop = Model.ImpactChartTop;
+    var months = Model.Months;
+    var chartClass = "rp-chart rp-span-" + span + (span == 12 ? " rp-dense" : "");
+    var maxProv = Model.TopProviders.Select(p => p.Completed).DefaultIfEmpty(1).Max();
+    var maxRecip = Model.ActiveRecipients.Select(r => r.Total).DefaultIfEmpty(1).Max();
+    var busiest = months.OrderByDescending(m => m.Listings + m.Requests).ThenByDescending(m => m.Month).FirstOrDefault();
+    var fun = Model.Funnel;
+    var funnelSteps = new[]
+    {
+        (Label: "Posted", Count: fun.Listed),
+        (Label: "Got a request", Count: fun.Requested),
+        (Label: "Accepted", Count: fun.Accepted),
+        (Label: "Collected", Count: fun.Collected)
+    };
+    var listingParts = new List<string>();
+    if (Model.Period.ActiveListings > 0) { listingParts.Add($"{Model.Period.ActiveListings} active"); }
+    if (Model.Period.ExpiredListings > 0) { listingParts.Add($"{Model.Period.ExpiredListings} expired"); }
+    listingParts.Add($"{Model.Period.RemovedListings} removed");
+
+    var reqParts = new List<string>();
+    if (Model.Period.Requests > 0)
+    {
+        reqParts.Add($"{Model.Period.AcceptedRequests} accepted ({Model.AcceptedShare})");
+        reqParts.Add($"{Model.Period.PendingRequests} pending");
+        var declined = Model.Period.RejectedRequests + Model.Period.CancelledRequests;
+        if (declined > 0) { reqParts.Add($"{declined} closed"); }
+    }
+
+    var schedExtra = new List<string>();
+    if (Model.Period.UpcomingCollections > 0) { schedExtra.Add($"{Model.Period.UpcomingCollections} upcoming"); }
+    if (Model.Period.MissedCollections > 0) { schedExtra.Add($"{Model.Period.MissedCollections} missed"); }
+}
+
+<div class="page-head">
+    <div>
+        <h1>Platform reports</h1>
+        <p>Live overview of platform adoption, surplus food rescued, monthly activity and complaint resolution.</p>
+    </div>
 </div>
-<section class="card" style="margin-top:18px">
- <h2>Monthly activity — last 6 months</h2>
- <div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th>New listings</th><th>Requests</th><th>Complaints</th></tr></thead><tbody>
- @foreach (var m in Model.Months) { <tr><td>@m.Month.ToString("MMMM yyyy")</td><td>@m.Listings</td><td>@m.Requests</td><td>@m.Complaints</td></tr> }
- </tbody></table></div>
+
+<p class="rp-print-meta">Period: last @span months &middot; Generated on @Stamp(DateTime.Now)</p>
+
+<div class="rp-tools">
+    <nav class="rp-range" aria-label="Report period">
+        @foreach (var s in RModel.Spans)
+        {
+            <a href="/Admin/Reports?months=@s" aria-current="@(s == span ? "true" : null)">Last @s months</a>
+        }
+    </nav>
+    <div class="rp-actions">
+        <a class="btn btn-ghost btn-sm" href="/Admin/Reports?handler=csv&amp;months=@span">Download CSV</a>
+        <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Print / Save as PDF</button>
+    </div>
+</div>
+
+<section class="card">
+    <h2 class="rp-h2">Platform activity (last @span months)</h2>
+    <dl class="rp-numbers">
+        <div>
+            <dt>New users</dt>
+            <dd>
+                @Model.Period.NewUsers
+                @if (Model.UsersDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.UsersDelta) }
+                <small>@Model.Period.TotalUsers total (@Model.Period.TotalAdmins @(Model.Period.TotalAdmins == 1 ? "admin" : "admins"), @Model.Period.TotalProviders @(Model.Period.TotalProviders == 1 ? "provider" : "providers"), @Model.Period.TotalRecipients @(Model.Period.TotalRecipients == 1 ? "recipient" : "recipients"))</small>
+                @Html.Raw(Model.Spark(m => m.Users, (m, v) => $"{m.Label}: {(v ?? 0).ToString("0", Inv)} new {((v ?? 0) == 1 ? "user" : "users")}"))
+            </dd>
+        </div>
+        <div>
+            <dt>Food listings</dt>
+            <dd>
+                @Model.Period.Listings
+                @if (Model.ListingsDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.ListingsDelta) }
+                <small>@string.Join(" \u00B7 ", listingParts)</small>
+                @Html.Raw(Model.Spark(m => m.Listings, (m, v) => $"{m.Label}: {(v ?? 0).ToString("0", Inv)} {((v ?? 0) == 1 ? "listing" : "listings")}"))
+            </dd>
+        </div>
+        <div>
+            <dt>Requests</dt>
+            <dd>
+                @Model.Period.Requests
+                @if (Model.RequestsDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.RequestsDelta) }
+                @if (reqParts.Count > 0)
+                {
+                    <small>@string.Join(" \u00B7 ", reqParts)</small>
+                }
+                else
+                {
+                    <small>No requests in this period</small>
+                }
+                @Html.Raw(Model.Spark(m => m.Requests, (m, v) => $"{m.Label}: {(v ?? 0).ToString("0", Inv)} {((v ?? 0) == 1 ? "request" : "requests")}"))
+            </dd>
+        </div>
+        <div>
+            <dt>Completed pickups</dt>
+            <dd>
+                @Model.Period.CompletedCollections
+                @if (Model.CompletedDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.CompletedDelta) }
+                @if (Model.CompletionShare is not null)
+                {
+                    <small>@Model.CompletionShare of @Model.Period.ScheduledCollections scheduled@(schedExtra.Count > 0 ? " \u00B7 " + string.Join(" \u00B7 ", schedExtra) : "")</small>
+                }
+                else
+                {
+                    <small>No scheduled pickups</small>
+                }
+                @Html.Raw(Model.Spark(m => m.Completed, (m, v) => $"{m.Label}: {(v ?? 0).ToString("0", Inv)} completed"))
+            </dd>
+        </div>
+        <div>
+            <dt>Complaints</dt>
+            <dd>
+                @Model.Period.Complaints
+                @if (Model.ComplaintsDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.ComplaintsDelta) }
+                <small>@Model.ResolvedComplaintsInPeriod resolved &middot; @Model.Period.OpenComplaintsNow open right now</small>
+                @Html.Raw(Model.Spark(m => m.Complaints, (m, v) => $"{m.Label}: {(v ?? 0).ToString("0", Inv)} {((v ?? 0) == 1 ? "complaint" : "complaints")}"))
+            </dd>
+        </div>
+    </dl>
 </section>
-<section class="card" style="margin-top:18px">
- <h2>Complaint status breakdown</h2>
- @if (Model.ComplaintStatuses.Count == 0) { <p class="muted">No complaints to report.</p> }
- else { <div class="table-wrap"><table class="table"><thead><tr><th>Status</th><th>Number of complaints</th></tr></thead><tbody>
- @foreach (var s in Model.ComplaintStatuses) { <tr><td>@s.Status</td><td>@s.Count</td></tr> }
- </tbody></table></div> }
+
+<section class="card">
+    <h2 class="rp-h2">Rescue impact</h2>
+    <dl class="rp-numbers rp-four">
+        <div>
+            <dt>Meals rescued</dt>
+            <dd>
+                <span title="@Model.MealsTitle">@Model.MealsText</span>
+                @if (Model.MealsDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.MealsDelta) }
+                <small>Completed pickups only</small>
+                @Html.Raw(Model.Spark(m => m.Meals, (m, v) => $"{m.Label}: {RModel.Full(v ?? 0)} meals"))
+            </dd>
+        </div>
+        <div>
+            <dt>Food rescued (kg)</dt>
+            <dd>
+                <span title="@Model.KgTitle">@Model.KgText</span>
+                @if (Model.KgDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.KgDelta) }
+                <small>By weight, completed pickups</small>
+                @Html.Raw(Model.Spark(m => m.Kg, (m, v) => $"{m.Label}: {RModel.Full(v ?? 0)} kg"))
+            </dd>
+        </div>
+        <div>
+            <dt>Median response time</dt>
+            <dd class="@(Model.Rescued.MedianResponseSeconds is null ? "rp-none" : null)">
+                @Model.ResponseText
+                @if (Model.ResponseDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.ResponseDelta) }
+                @if (Model.Rescued.MedianResponseSeconds is not null)
+                {
+                    <small>Request to provider decision</small>
+                }
+                @Html.Raw(Model.Spark(
+                    m => m.MedianResponseSeconds.HasValue ? (decimal)Math.Round(m.MedianResponseSeconds.Value / 60.0, 1) : (decimal?)null,
+                    (m, v) => v.HasValue ? $"{m.Label}: {RModel.DurationSeconds(m.MedianResponseSeconds)}" : $"{m.Label}: no decisions"))
+            </dd>
+        </div>
+        <div>
+            <dt>Average rating</dt>
+            <dd class="@(Model.Rescued.AvgRating is null ? "rp-none" : null)">
+                <span class="rp-val-row">
+                    <span>@Model.RatingText</span>
+                    @if (Model.Rescued.AvgRating is not null)
+                    {
+                        <span class="rp-stars" aria-hidden="true"><i style="--fill:@Model.RatingFillPct"></i></span>
+                    }
+                </span>
+                @if (Model.RatingDelta is not null) { @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", Model.RatingDelta) }
+                @if (Model.Rescued.AvgRating is not null)
+                {
+                    <small>out of 5 &middot; @Model.Rescued.RatingCount @(Model.Rescued.RatingCount == 1 ? "rating" : "ratings")@(Model.RatedShare is not null ? $" ({Model.RatedShare} of pickups)" : "")</small>
+                }
+                @Html.Raw(Model.Spark(
+                    m => m.AvgRating.HasValue ? (decimal)Math.Round(m.AvgRating.Value, 2) : (decimal?)null,
+                    (m, v) => v.HasValue ? $"{m.Label}: {v.Value.ToString("0.0", Inv)} / 5 ({m.RatingCount} {(m.RatingCount == 1 ? "rating" : "ratings")})" : $"{m.Label}: no ratings",
+                    fixedMax: 5.0))
+            </dd>
+        </div>
+    </dl>
+
+    @if (Model.OtherUnits.Count > 0)
+    {
+        <div class="rp-other-wrap">
+            <p class="rp-other-title">Other rescued units (completed pickups)</p>
+            <div class="rp-other-grid">
+                @foreach (var u in Model.OtherUnits)
+                {
+                    var uDelta = Model.Delta(u.Quantity, u.PrevQuantity, lowerIsBetter: false);
+                    <div class="rp-other-item">
+                        <div class="rp-other-head">
+                            <span class="rp-other-name">@RModel.UnitHeading(u.Unit)</span>
+                            <span class="rp-other-val">@RModel.Compact(u.Quantity)</span>
+                        </div>
+                        @if (uDelta is not null)
+                        {
+                            @await Html.PartialAsync("/Pages/Admin/_AdminTrend.cshtml", uDelta)
+                        }
+                        @Html.Raw(Model.Spark(
+                            m => m.OtherUnits.FirstOrDefault(x => x.Unit == u.Unit)?.Quantity ?? 0m,
+                            (m, v) => $"{m.Label}: {RModel.FormatUnit(u.Unit, v ?? 0m)}"))
+                    </div>
+                }
+            </div>
+        </div>
+    }
 </section>
+
+<section class="card">
+    <div class="rp-card-head">
+        <h2 class="rp-h2">Last @span months</h2>
+        <div class="rp-tabs" role="tablist" aria-label="Chart view">
+            <button type="button" class="rp-tab is-active" role="tab" aria-selected="true" data-rp-tab="activity">Activity</button>
+            <button type="button" class="rp-tab" role="tab" aria-selected="false" data-rp-tab="impact">Rescue impact</button>
+        </div>
+    </div>
+
+    <div data-rp-panel="activity">
+        <ul class="rp-legend">
+            <li><span class="rp-key rp-c-list"></span>New listings</li>
+            <li><span class="rp-key rp-c-req"></span>Requests</li>
+            <li><span class="rp-key rp-c-done"></span>Completed pickups</li>
+            <li><span class="rp-key rp-dot rp-c-comp"></span>Complaints marker</li>
+        </ul>
+
+        <figure class="@chartClass" aria-label="Monthly platform listings, requests, completed pickups and complaints in the last @span months.">
+            <div class="rp-plot">
+                <div class="rp-grid" aria-hidden="true">
+                    @foreach (var t in Model.ChartTicks)
+                    {
+                        <div class="rp-tick"><span>@t.ToString(Inv)</span></div>
+                    }
+                </div>
+                <div class="rp-cols">
+                    @for (var i = 0; i < months.Count; i++)
+                    {
+                        var m = months[i];
+                        var tipSide = i * 2 < months.Count - 1 ? "rp-tip-end" : "rp-tip-start";
+                        var chartLabel = $"{m.Label}: {m.Listings} listings, {m.Requests} requests, {m.Completed} completed pickups, {m.Complaints} complaints, {m.Users} new users";
+                        <div class="rp-col" tabindex="0" role="img" aria-label="@chartLabel">
+                            @if (m.Complaints > 0)
+                            {
+                                <span class="rp-col-flag" title="@m.Complaints @(m.Complaints == 1 ? "complaint" : "complaints")">@m.Complaints</span>
+                            }
+                            <div class="rp-pair">
+                                <span class="rp-bar rp-c-list" style="--v:@RModel.Height(m.Listings, top)">
+                                    @if (m.Listings > 0) { <span class="rp-val">@m.Listings</span> }
+                                </span>
+                                <span class="rp-bar rp-c-req" style="--v:@RModel.Height(m.Requests, top)">
+                                    @if (m.Requests > 0) { <span class="rp-val">@m.Requests</span> }
+                                </span>
+                                <span class="rp-bar rp-c-done" style="--v:@RModel.Height(m.Completed, top)">
+                                    @if (m.Completed > 0) { <span class="rp-val">@m.Completed</span> }
+                                </span>
+                            </div>
+                            <div class="rp-m">@(m.IsCurrent ? m.ShortLabel + "*" : m.ShortLabel)</div>
+                            <div class="rp-tip @tipSide" aria-hidden="true">
+                                <strong>@m.Label</strong>
+                                <dl>
+                                    <div><dt><span class="rp-key rp-c-list"></span>New listings</dt><dd>@m.Listings</dd></div>
+                                    <div><dt><span class="rp-key rp-c-req"></span>Requests</dt><dd>@m.Requests</dd></div>
+                                    <div><dt><span class="rp-key rp-c-done"></span>Completed pickups</dt><dd>@m.Completed</dd></div>
+                                    <div><dt><span class="rp-key rp-dot rp-c-comp"></span>Complaints</dt><dd>@m.Complaints</dd></div>
+                                    <div class="rp-tip-sep"><dt>New users</dt><dd>@m.Users</dd></div>
+                                </dl>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </figure>
+
+        @if (!Model.HasActivity)
+        {
+            <p class="rp-note">No platform activity recorded in the last @span months.</p>
+        }
+        else if (busiest is not null && (busiest.Listings + busiest.Requests) > 0)
+        {
+            <p class="rp-note">Busiest month: <strong>@busiest.Label</strong>, with @busiest.Listings @(busiest.Listings == 1 ? "listing" : "listings"), @busiest.Requests @(busiest.Requests == 1 ? "request" : "requests") and @busiest.Completed @(busiest.Completed == 1 ? "completed pickup" : "completed pickups").@(months.Any(m => m.IsCurrent) ? " The month marked * is still in progress." : "")</p>
+        }
+    </div>
+
+    <div data-rp-panel="impact" hidden>
+        <ul class="rp-legend">
+            <li><span class="rp-key rp-c-meal"></span>Meals rescued</li>
+            <li><span class="rp-key rp-c-kg"></span>Food rescued (kg)</li>
+            <li><span class="rp-key rp-dot rp-c-other"></span>Other units rescued (marker)</li>
+        </ul>
+
+        <figure class="@chartClass" aria-label="Monthly meals and kilograms rescued in the last @span months.">
+            <div class="rp-plot">
+                <div class="rp-grid" aria-hidden="true">
+                    @foreach (var t in Model.ImpactChartTicks)
+                    {
+                        <div class="rp-tick"><span>@t.ToString(Inv)</span></div>
+                    }
+                </div>
+                <div class="rp-cols">
+                    @for (var i = 0; i < months.Count; i++)
+                    {
+                        var m = months[i];
+                        var tipSide = i * 2 < months.Count - 1 ? "rp-tip-end" : "rp-tip-start";
+                        var otherLabel = m.OtherUnits.Count == 0 ? "" : string.Join(", ", m.OtherUnits.Select(u => RModel.FormatUnit(u.Unit, u.Quantity)));
+                        var impactLabel = $"{m.Label}: {RModel.Full(m.Meals)} meals, {RModel.Full(m.Kg)} kg" + (otherLabel.Length > 0 ? ", " + otherLabel : "");
+                        <div class="rp-col" tabindex="0" role="img" aria-label="@impactLabel">
+                            @if (m.OtherUnits.Count > 0)
+                            {
+                                <span class="rp-col-flag is-other" title="@otherLabel">+@m.OtherUnits.Count @(m.OtherUnits.Count == 1 ? "unit" : "units")</span>
+                            }
+                            <div class="rp-pair">
+                                <span class="rp-bar rp-bar-2 rp-c-meal" style="--v:@RModel.Height(m.Meals, impactTop)">
+                                    @if (m.Meals > 0) { <span class="rp-val">@RModel.Compact(m.Meals)</span> }
+                                </span>
+                                <span class="rp-bar rp-bar-2 rp-c-kg" style="--v:@RModel.Height(m.Kg, impactTop)">
+                                    @if (m.Kg > 0) { <span class="rp-val">@RModel.Compact(m.Kg)</span> }
+                                </span>
+                            </div>
+                            <div class="rp-m">@(m.IsCurrent ? m.ShortLabel + "*" : m.ShortLabel)</div>
+                            <div class="rp-tip @tipSide" aria-hidden="true">
+                                <strong>@m.Label</strong>
+                                <dl>
+                                    <div><dt><span class="rp-key rp-c-meal"></span>Meals rescued</dt><dd>@RModel.Full(m.Meals)</dd></div>
+                                    <div><dt><span class="rp-key rp-c-kg"></span>Food rescued (kg)</dt><dd>@RModel.Full(m.Kg)</dd></div>
+                                    @foreach (var u in m.OtherUnits)
+                                    {
+                                        <div><dt><span class="rp-key rp-dot rp-c-other"></span>@RModel.UnitHeading(u.Unit)</dt><dd>@RModel.Full(u.Quantity)</dd></div>
+                                    }
+                                    @if (m.MedianResponseSeconds is not null || m.AvgRating is not null)
+                                    {
+                                        <div class="rp-tip-sep"><dt>Response</dt><dd>@RModel.DurationSeconds(m.MedianResponseSeconds)</dd></div>
+                                        @if (m.AvgRating is not null)
+                                        {
+                                            <div><dt>Avg rating</dt><dd>@m.AvgRating.Value.ToString("0.0", Inv) / 5 (@m.RatingCount)</dd></div>
+                                        }
+                                    }
+                                </dl>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </figure>
+
+        @if (!Model.HasImpact)
+        {
+            <p class="rp-note">No completed rescues recorded in the last @span months.</p>
+        }
+        else
+        {
+            <p class="rp-note">Months with a subtle unit pill (e.g. liters, pieces or boxes) include non-meal, non-kg completed pickups — hover any month to see the full unit breakdown.</p>
+        }
+    </div>
+
+    <details class="rp-data">
+        <summary>View full monthly breakdown as table</summary>
+        <div class="table-wrap" style="margin-top:10px">
+            <table class="table table-compact rp-num">
+                <thead>
+                    <tr>
+                        <th>Month</th>
+                        <th>Users</th>
+                        <th>Listings</th>
+                        <th>Requests</th>
+                        <th>Completed</th>
+                        <th>Complaints</th>
+                        <th>Meals</th>
+                        <th>kg</th>
+                        <th style="text-align:left">Other units</th>
+                        <th>Response</th>
+                        <th>Rating</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var m in months.AsEnumerable().Reverse())
+                {
+                    var oTxt = m.OtherUnits.Count == 0 ? "—" : string.Join(", ", m.OtherUnits.Select(u => RModel.FormatUnit(u.Unit, u.Quantity)));
+                    <tr>
+                        <td class="cell-main nowrap">
+                            <strong>@m.Label</strong>
+                            @if (m.IsCurrent) { <span class="rp-pill">In progress</span> }
+                        </td>
+                        <td data-label="Users">@m.Users</td>
+                        <td data-label="Listings">@m.Listings</td>
+                        <td data-label="Requests">@m.Requests</td>
+                        <td data-label="Completed">@m.Completed</td>
+                        <td data-label="Complaints">@m.Complaints</td>
+                        <td data-label="Meals">@RModel.Full(m.Meals)</td>
+                        <td data-label="kg">@RModel.Full(m.Kg)</td>
+                        <td data-label="Other units" class="rp-other-cell">@oTxt</td>
+                        <td data-label="Response">@(m.MedianResponseSeconds is null ? "—" : RModel.DurationSeconds(m.MedianResponseSeconds))</td>
+                        <td data-label="Rating">@(m.AvgRating is null ? "—" : $"{m.AvgRating.Value.ToString("0.0", Inv)} ({m.RatingCount})")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </details>
+</section>
+
+<div class="rp-duo rp-top">
+    <section class="card">
+        <h2 class="rp-h2">Platform rescue funnel</h2>
+        @if (fun.Listed == 0)
+        {
+            <p class="rp-empty">No listings were posted in the last @span months.</p>
+        }
+        else
+        {
+            <div class="rp-fun">
+                <div class="rp-rate">
+                    <strong>@Model.RescueRate</strong>
+                    <span>Rescue rate</span>
+                    <small>@fun.Collected of @fun.Listed @(fun.Listed == 1 ? "listing" : "listings") collected</small>
+                </div>
+                <ol class="rp-steps">
+                    @foreach (var st in funnelSteps)
+                    {
+                        <li>
+                            <span>@st.Label</span>
+                            <span class="rp-track"><span class="rp-fill" style="--w:@RModel.Share(st.Count, fun.Listed)"></span></span>
+                            <span class="rp-step-n">@st.Count</span>
+                        </li>
+                    }
+                </ol>
+            </div>
+            <dl class="rp-loss">
+                <div>
+                    <dt>Expired unclaimed</dt>
+                    <dd class="@(fun.Expired > 0 ? "rp-bad" : null)">@fun.Expired</dd>
+                </div>
+                <div>
+                    <dt>Missed pickups</dt>
+                    <dd class="@(fun.Missed > 0 ? "rp-bad" : null)">@fun.Missed</dd>
+                </div>
+            </dl>
+            <p class="rp-note">Based on non-removed listings posted in the last @span months. Missed pickups are counted by pickup date.</p>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-head">
+            <h2 class="rp-h2" style="margin:0">Complaints by status</h2>
+            <a class="btn btn-ghost btn-sm" href="/Admin/Complaints">Manage</a>
+        </div>
+        @if (Model.ComplaintDonut.Count == 0)
+        {
+            <p class="rp-empty">No complaints filed in the last @span months.</p>
+        }
+        else
+        {
+            <div class="rp-donut-wrap">
+                <div class="rp-donut" role="img" aria-label="Complaints breakdown by status in the last @span months">
+                    <svg viewBox="0 0 140 140">
+                        <circle class="track" cx="70" cy="70" r="52" />
+                        @foreach (var seg in Model.ComplaintDonut)
+                        {
+                            <circle class="seg @seg.Tone" cx="70" cy="70" r="52"
+                                    stroke-dasharray="@seg.DashArray"
+                                    stroke-dashoffset="@seg.DashOffset">
+                                <title>@seg.Status: @seg.Count (@seg.Percent%)</title>
+                            </circle>
+                        }
+                    </svg>
+                    <div class="rp-donut-center">
+                        <strong>@Model.Period.Complaints</strong>
+                        <span>in @span mo</span>
+                    </div>
+                </div>
+
+                <ul class="rp-status-list">
+                    @foreach (var seg in Model.ComplaintDonut)
+                    {
+                        <li>
+                            <span class="badge @seg.Tone">@seg.Status</span>
+                            <span class="rp-stat-val">@seg.Count<small>@seg.Percent%</small></span>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </section>
+</div>
+
+<div class="rp-duo">
+    <section class="card">
+        <div class="card-head"><h2 class="rp-h2" style="margin:0">Top providers</h2><span class="muted">By completed pickups</span></div>
+        @if (Model.TopProviders.Count == 0)
+        {
+            <p class="rp-empty">No completed pickups in the last @span months.</p>
+        }
+        else
+        {
+            <ul class="rp-rank">
+                @foreach (var p in Model.TopProviders)
+                {
+                    <li>
+                        <strong>@p.Name</strong>
+                        <span class="rp-meta"><b>@p.Completed</b> completed &middot; @p.Total @(p.Total == 1 ? "listing" : "listings")</span>
+                        <span class="rp-track"><span class="rp-fill" style="--w:@RModel.Share(p.Completed, maxProv)"></span></span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <div class="card-head"><h2 class="rp-h2" style="margin:0">Most active recipients</h2><span class="muted">By requests sent</span></div>
+        @if (Model.ActiveRecipients.Count == 0)
+        {
+            <p class="rp-empty">No requests in the last @span months.</p>
+        }
+        else
+        {
+            <ul class="rp-rank">
+                @foreach (var r in Model.ActiveRecipients)
+                {
+                    <li>
+                        <strong>@r.Name</strong>
+                        <span class="rp-meta"><b>@r.Total</b> @(r.Total == 1 ? "request" : "requests") &middot; @r.Completed completed</span>
+                        <span class="rp-track"><span class="rp-fill" style="--w:@RModel.Share(r.Total, maxRecip)"></span></span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>

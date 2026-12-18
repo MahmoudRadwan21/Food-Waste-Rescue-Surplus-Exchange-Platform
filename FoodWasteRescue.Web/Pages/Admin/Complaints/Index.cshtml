@@ -1,8 +1,9 @@
-
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Complaints.IndexModel
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
 @{
     ViewData["Title"] = "Complaints";
+    var active = Model.ActiveFilter;
 }
 
 <div class="page-head">
@@ -13,38 +14,127 @@
 </div>
 
 <section class="card">
-    @if (Model.Complaints.Count == 0)
-    {
-        <p class="muted">No complaints submitted.</p>
-    }
-    else
-    {
-        @foreach (var c in Model.Complaints)
+    <form method="get" class="list-search" role="search">
+        @if (active != "All")
         {
-            <div style="border:1px solid #ddd; padding:16px; margin-bottom:16px; border-radius:8px;">
-                <h3>Complaint #@c.Id - @c.Subject</h3>
-                <p>@c.Description</p>
-                <p><strong>Submitted by:</strong> @c.FiledBy</p>
-                <p><strong>Target:</strong> @c.Target</p>
-                <p><strong>Date:</strong> @c.Date.ToString("dd MMM yyyy HH:mm")</p>
-
-                <form method="post" asp-page-handler="Update" style="display:grid; gap:10px; max-width:400px;">
-                    <input type="hidden" name="complaintId" value="@c.Id" />
-
-                    <label><strong>Status / response</strong></label>
-                    <select name="status" style="padding:10px; width:100%;">
-                        @foreach (var s in new[] { "Open", "Under Review", "Resolved", "Dismissed" })
-                        {
-                            <option value="@s" selected="@(c.Status == s)">@s</option>
-                        }
-                    </select>
-
-                    <label><strong>Resolution note</strong></label>
-                    <textarea name="resolutionNote" rows="3" maxlength="500" placeholder="Write your response here">@c.ResolutionNote</textarea>
-
-                    <button class="btn btn-primary" type="submit">Save update</button>
-                </form>
-            </div>
+            <input type="hidden" name="filter" value="@active" />
         }
+        <input type="search" name="q" value="@Model.Query" maxlength="100"
+               placeholder="Search by subject, filer or target" aria-label="Search complaints"
+               data-suggest="/Admin/Complaints?handler=Suggest" />
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-ghost btn-sm" href="@(active == "All" ? "/Admin/Complaints" : "/Admin/Complaints?filter=" + Uri.EscapeDataString(active))">Clear</a>
+        }
+    </form>
+
+    @if (Model.TotalCount > 0)
+    {
+        <nav class="filters" aria-label="Filter complaints by status">
+            <a class="btn btn-sm @(active == "All" ? "btn-primary" : "btn-ghost")"
+               href="@(string.IsNullOrEmpty(Model.Query) ? "/Admin/Complaints" : "/Admin/Complaints?q=" + Uri.EscapeDataString(Model.Query))">All (@Model.TotalCount)</a>
+            @foreach (var s in FoodWasteRescue.Web.Pages.Admin.Complaints.IndexModel.AllowedStatuses)
+            {
+                var count = Model.Counts.TryGetValue(s, out var n) ? n : 0;
+                var isActive = active == s;
+                var url = "?filter=" + Uri.EscapeDataString(s) + (string.IsNullOrEmpty(Model.Query) ? "" : "&q=" + Uri.EscapeDataString(Model.Query));
+                <a class="btn btn-sm @(isActive ? "btn-primary" : "btn-ghost") @(count == 0 && !isActive ? "is-empty" : null)"
+                   href="@url">@s (@count)</a>
+            }
+        </nav>
     }
 </section>
+
+@if (Model.Complaints.Count == 0)
+{
+    <section class="card">
+        <div class="empty-state">
+            <h3>@(Model.TotalCount == 0 ? (string.IsNullOrEmpty(Model.Query) ? "No complaints yet" : $"No complaints match \"{Model.Query}\"") : $"No {active.ToLowerInvariant()} complaints")</h3>
+            <p>@(Model.TotalCount == 0 ? "Complaints submitted by providers and recipients will appear here." : "Try another status filter or search term.")</p>
+        </div>
+    </section>
+}
+else
+{
+    <div class="complaint-list">
+        @foreach (var c in Model.Complaints)
+        {
+            <article class="card complaint" id="c-@c.Id">
+                <div class="complaint-main">
+                    <div class="complaint-head">
+                        <h2>@c.Subject<span class="complaint-id">#@c.Id</span></h2>
+                        <span class="@Badge(c.Status)">@c.Status</span>
+                    </div>
+
+                    <p class="complaint-text">@c.Description</p>
+
+                    <dl class="complaint-facts">
+                        <div><dt>Filed by</dt><dd>@c.FiledBy</dd></div>
+                        <div><dt>About</dt><dd>@c.Target</dd></div>
+                        <div><dt>Date</dt><dd class="nowrap">@Stamp(c.Date)</dd></div>
+                    </dl>
+                </div>
+
+                <div class="complaint-side">
+                    @if (c.IsClosed)
+                    {
+                        <div class="complaint-resolution">
+                            <small>Resolution note</small>
+                            <p>@(string.IsNullOrWhiteSpace(c.ResolutionNote) ? "No response note recorded." : c.ResolutionNote)</p>
+                        </div>
+
+                        <details class="ad-edit-toggle">
+                            <summary>Edit update</summary>
+                            <form method="post" asp-page-handler="Update" class="complaint-form">
+                                <input type="hidden" name="complaintId" value="@c.Id" />
+                                <input type="hidden" name="returnFilter" value="@(active == "All" ? "" : active)" />
+                                <input type="hidden" name="q" value="@Model.Query" />
+                                <div class="field-row">
+                                    <label class="field-label" for="note-@c.Id">Resolution note</label>
+                                    <textarea id="note-@c.Id" name="resolutionNote" rows="3" maxlength="500" placeholder="Write your response here">@c.ResolutionNote</textarea>
+                                </div>
+                                <div class="complaint-foot">
+                                    <div class="complaint-status-field">
+                                        <label class="field-label" for="status-@c.Id">Status</label>
+                                        <select id="status-@c.Id" name="status" data-ui-select>
+                                            @foreach (var s in FoodWasteRescue.Web.Pages.Admin.Complaints.IndexModel.AllowedStatuses)
+                                            {
+                                                <option value="@s" selected="@(c.Status == s)">@s</option>
+                                            }
+                                        </select>
+                                    </div>
+                                    <button class="btn btn-primary" type="submit">Save update</button>
+                                </div>
+                            </form>
+                        </details>
+                    }
+                    else
+                    {
+                        <form method="post" asp-page-handler="Update" class="complaint-form">
+                            <input type="hidden" name="complaintId" value="@c.Id" />
+                            <input type="hidden" name="returnFilter" value="@(active == "All" ? "" : active)" />
+                            <input type="hidden" name="q" value="@Model.Query" />
+                            <div class="field-row">
+                                <label class="field-label" for="note-@c.Id">Resolution note</label>
+                                <textarea id="note-@c.Id" name="resolutionNote" rows="3" maxlength="500" placeholder="Write your response here">@c.ResolutionNote</textarea>
+                            </div>
+                            <div class="complaint-foot">
+                                <div class="complaint-status-field">
+                                    <label class="field-label" for="status-@c.Id">Status</label>
+                                    <select id="status-@c.Id" name="status" data-ui-select>
+                                        @foreach (var s in FoodWasteRescue.Web.Pages.Admin.Complaints.IndexModel.AllowedStatuses)
+                                        {
+                                            <option value="@s" selected="@(c.Status == s)">@s</option>
+                                        }
+                                    </select>
+                                </div>
+                                <button class="btn btn-primary" type="submit">Save update</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

@@ -1,23 +1,105 @@
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Listings.IndexModel
-@{ ViewData["Title"] = "All listings"; }
-<div class="page-head"><div><h1>Listing monitoring</h1><p>Review food listings and remove inappropriate or invalid listings.</p></div></div>
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
+@{
+    ViewData["Title"] = "All listings";
+}
+
+<div class="page-head">
+    <div>
+        <h1>All listings</h1>
+        <p>Review food listings and remove inappropriate or invalid ones.</p>
+    </div>
+</div>
+
 <section class="card">
-@if (Model.Listings.Count == 0) { <p class="muted">No listings found.</p> }
-else {
-<div class="table-wrap"><table class="table"><thead><tr><th>Listing</th><th>Provider</th><th>Status</th><th>Created / expiry</th><th>Requests</th><th>Admin action</th></tr></thead><tbody>
-@foreach (var l in Model.Listings) {
-<tr><td>#@l.Id — @l.Title @if (!string.IsNullOrWhiteSpace(l.RemovalReason)) { <p class="muted">Reason: @l.RemovalReason</p> }</td>
-<td>@l.Provider</td><td><span class="badge">@l.Status</span></td>
-<td>@l.Created.ToString("dd MMM yyyy")<br/>Expires: @l.Expiry.ToString("dd MMM yyyy HH:mm")</td><td>@l.Requests</td>
-<td>@if (l.Status == "Available" || l.Status == "Reserved") {
-<form method="post" asp-page-handler="Remove" style="display:grid;gap:6px;min-width:170px">
-<input type="hidden" name="listingId" value="@l.Id" />
-<input name="reason" maxlength="255" placeholder="Reason for removal" required />
-<button class="btn btn-ghost" type="submit">Remove listing</button>
-</form>
-} else { <span class="muted">No action</span> }</td></tr>
-}
-</tbody></table></div>
-}
+    <form method="get" class="list-search" role="search">
+        @if (!string.IsNullOrEmpty(Model.Filter) && Model.Filter != "All")
+        {
+            <input type="hidden" name="filter" value="@Model.Filter" />
+        }
+        <input type="search" name="q" value="@Model.Query" maxlength="100"
+               placeholder="Search by listing title or provider" aria-label="Search listings"
+               data-suggest="/Admin/Listings?handler=Suggest" />
+        <button class="btn btn-ghost btn-sm" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.Query))
+        {
+            <a class="btn btn-ghost btn-sm" href="@(Model.Filter == "All" ? "/Admin/Listings" : "/Admin/Listings?filter=" + Uri.EscapeDataString(Model.Filter!))">Clear</a>
+        }
+    </form>
+
+    <nav class="filters" aria-label="Filter listings by status">
+        @foreach (var f in Model.Filters)
+        {
+            var count = Model.Counts.TryGetValue(f, out var n) ? n : 0;
+            var isActive = Model.Filter == f;
+            var url = f == "All"
+                ? (string.IsNullOrEmpty(Model.Query) ? "/Admin/Listings" : "/Admin/Listings?q=" + Uri.EscapeDataString(Model.Query))
+                : "?filter=" + Uri.EscapeDataString(f) + (string.IsNullOrEmpty(Model.Query) ? "" : "&q=" + Uri.EscapeDataString(Model.Query));
+            <a class="btn btn-sm @(isActive ? "btn-primary" : "btn-ghost") @(count == 0 && !isActive ? "is-empty" : null)"
+               href="@url">@f (@count)</a>
+        }
+    </nav>
+
+    @if (Model.Visible.Count == 0)
+    {
+        <div class="empty-state">
+            <h3>No listings here</h3>
+            <p>@(string.IsNullOrEmpty(Model.Query) ? "No listings match this filter." : $"No listings match \"{Model.Query}\" under this filter.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Provider</th>
+                        <th>Status</th>
+                        <th>Expires</th>
+                        <th class="num">Requests</th>
+                        <th class="col-actions">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var l in Model.Visible)
+                {
+                    <tr>
+                        <td class="cell-main">
+                            <strong>@l.Title</strong>
+                            <span class="cell-sub">Posted @Day(l.Created)</span>
+                            @if (!string.IsNullOrWhiteSpace(l.RemovalReason))
+                            {
+                                <span class="cell-sub">Reason: @l.RemovalReason</span>
+                            }
+                        </td>
+                        <td data-label="Provider">@l.Provider</td>
+                        <td data-label="Status"><span class="@Badge(l.Shown)">@l.Shown</span></td>
+                        <td data-label="Expires" class="muted nowrap">@Stamp(l.Expiry)</td>
+                        <td data-label="Requests" class="num">@l.Requests</td>
+                        <td class="cell-actions">
+                            @if (l.CanRemove)
+                            {
+                                <details class="remove-box">
+                                    <summary class="btn btn-danger btn-sm">Remove</summary>
+                                    <form method="post" asp-page-handler="Remove" asp-route-filter="@Model.Filter" asp-route-q="@Model.Query">
+                                        <input type="hidden" name="listingId" value="@l.Id" />
+                                        <label class="visually-hidden" for="reason-@l.Id">Reason for removal</label>
+                                        <input class="input" id="reason-@l.Id" name="reason" maxlength="255" placeholder="Reason for removal" required />
+                                        <button class="btn btn-danger btn-sm" type="submit">Confirm</button>
+                                    </form>
+                                </details>
+                            }
+                            else
+                            {
+                                <span class="muted nowrap">No action</span>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
 </section>

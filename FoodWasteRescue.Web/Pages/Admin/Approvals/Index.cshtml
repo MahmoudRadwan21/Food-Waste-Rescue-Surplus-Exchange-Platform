@@ -1,31 +1,21 @@
-
 @page
 @model FoodWasteRescue.Web.Pages.Admin.Approvals.IndexModel
+@using static FoodWasteRescue.Web.Pages.Admin.AdminUi
 @{
-    ViewData["Title"] = "Account Approvals";
+    ViewData["Title"] = "Account approvals";
 }
 
 <div class="page-head">
     <div>
-        <h1>Account Approvals</h1>
+        <h1>Account approvals</h1>
         <p>Review and manage pending provider and recipient accounts.</p>
     </div>
 </div>
 
-@if (TempData["Success"] != null)
-{
-    <div class="alert alert-success">@TempData["Success"]</div>
-}
-
-@if (TempData["Error"] != null)
-{
-    <div class="alert alert-danger">@TempData["Error"]</div>
-}
-
-<div class="card">
-    <div class="card-header">
-        <h2>Pending Accounts</h2>
-        <span>@Model.Accounts.Count pending</span>
+<section class="card">
+    <div class="card-head">
+        <h2>Pending accounts</h2>
+        <span class="muted">@Model.Accounts.Count pending</span>
     </div>
 
     @if (Model.Accounts.Count == 0)
@@ -37,50 +27,60 @@
     }
     else
     {
-        <div class="table-responsive">
-            <table class="table">
+        <div class="table-wrap">
+            <table class="table table-approvals">
                 <thead>
                     <tr>
                         <th>Account</th>
                         <th>Type</th>
                         <th>Category</th>
-                        <th>Username</th>
                         <th>Email</th>
                         <th>Phone</th>
                         <th>Registered</th>
-                        <th>Actions</th>
+                        <th class="col-actions">Action</th>
                     </tr>
                 </thead>
                 <tbody>
                 @foreach (var account in Model.Accounts)
                 {
                     <tr>
-                        <td>
+                        <td class="cell-main">
                             <strong>@account.DisplayName</strong>
-                            <small>#@account.UserId</small>
+                            <span class="cell-sub">@account.Username</span>
                         </td>
-                        <td>@account.AccountType</td>
-                        <td>@account.Category</td>
-                        <td>@account.Username</td>
-                        <td>@account.Email</td>
-                        <td>@(account.Phone ?? "—")</td>
-                        <td>@account.CreatedAt.ToString("dd MMM yyyy")</td>
-                        <td>
+                        <td data-label="Type" class="cell-type">@account.AccountType</td>
+                        <td data-label="Category" class="nowrap">@account.Category</td>
+                        <td data-label="Email" class="cell-email">
+                            <button type="button" class="email-btn" data-copy="@account.Email" aria-label="Copy @account.Email">
+                                <span class="email-text">@account.Email</span>
+                                <span class="email-ico" aria-hidden="true">
+                                    <svg class="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                                    <svg class="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" /></svg>
+                                </span>
+                            </button>
+                        </td>
+                        <td data-label="Phone" class="nowrap">
+                            @if (account.Phone is null)
+                            {
+                                <span class="muted">Not provided</span>
+                            }
+                            else
+                            {
+                                <text>@account.Phone</text>
+                            }
+                        </td>
+                        <td data-label="Registered" class="muted nowrap">@Stamp(account.CreatedAt)</td>
+                        <td class="cell-actions">
                             <div class="action-group">
                                 <form method="post" asp-page-handler="Approve">
                                     <input type="hidden" name="userId" value="@account.UserId" />
-                                    <button type="submit" class="btn btn-success"
-                                            onclick="return confirm('Approve this account?');">
-                                        Approve
-                                    </button>
+                                    <button type="submit" class="btn btn-success btn-sm" data-name="@account.DisplayName"
+                                            onclick="return confirm('Approve ' + this.dataset.name + '?');">Approve</button>
                                 </form>
-
                                 <form method="post" asp-page-handler="Reject">
                                     <input type="hidden" name="userId" value="@account.UserId" />
-                                    <button type="submit" class="btn btn-danger"
-                                            onclick="return confirm('Reject this account?');">
-                                        Reject
-                                    </button>
+                                    <button type="submit" class="btn btn-danger btn-sm" data-name="@account.DisplayName"
+                                            onclick="return confirm('Reject ' + this.dataset.name + '?');">Reject</button>
                                 </form>
                             </div>
                         </td>
@@ -90,4 +90,4 @@
             </table>
         </div>
     }
-</div>
+</section>
