@@ -1,0 +1,57 @@
+@using System.Globalization
+@model ItemRowModel
+@{
+    var idx = Model.Index;
+    var item = Model.Item;
+    string? Err(string field) =>
+        ViewData.ModelState.TryGetValue($"Items[{idx}].{field}", out var entry) ? entry.Errors.FirstOrDefault()?.ErrorMessage : null;
+}
+<div class="item-row" data-item-row>
+    <div class="item-head">
+        <strong data-item-title>Item</strong>
+        <button type="button" class="btn btn-danger btn-sm" data-remove-item>Remove</button>
+    </div>
+    <label class="field item-name">
+        Item name
+        <input type="text" name="Items[@idx].ItemName" value="@item.ItemName" maxlength="120" autocomplete="off" />
+        <span class="text-danger">@Err("ItemName")</span>
+    </label>
+    <div class="qty-pair">
+        <label class="field">
+            Quantity
+            <span class="qty-box" data-qty>
+                <input class="qty-input" type="text" inputmode="decimal" autocomplete="off" aria-label="Quantity" name="Items[@idx].Quantity" value="@(item.Quantity?.ToString("0.##", CultureInfo.InvariantCulture))" />
+                <button type="button" class="qty-btn qty-minus" data-qty-step="-1" tabindex="-1" aria-label="Decrease quantity"></button>
+                <button type="button" class="qty-btn qty-plus" data-qty-step="1" tabindex="-1" aria-label="Increase quantity"></button>
+            </span>
+            <span class="text-danger">@Err("Quantity")</span>
+        </label>
+        <label class="field">
+            Unit
+            <select name="Items[@idx].Unit" aria-label="Unit">
+                <option value="">Choose a unit</option>
+                @foreach (var u in Model.Units)
+                {
+                    <option value="@u" selected="@(item.Unit == u)">@u</option>
+                }
+            </select>
+            <span class="text-danger">@Err("Unit")</span>
+        </label>
+    </div>
+    <label class="field">
+        Category
+        <select name="Items[@idx].CategoryId">
+            <option value="">Choose a category</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Value" selected="@(item.CategoryId.ToString() == c.Value)">@c.Text</option>
+            }
+        </select>
+        <span class="text-danger">@Err("CategoryId")</span>
+    </label>
+    <label class="field item-wide">
+        Allergen notes (optional)
+        <input type="text" name="Items[@idx].AllergenNotes" value="@item.AllergenNotes" maxlength="255" autocomplete="off" />
+        <span class="text-danger">@Err("AllergenNotes")</span>
+    </label>
+</div>

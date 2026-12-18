@@ -1,0 +1,50 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Home";
+    var dashboard = User.IsInRole("Administrator") ? "/Admin"
+                  : User.IsInRole("Provider") ? "/Provider"
+                  : User.IsInRole("Recipient") ? "/Recipient"
+                  : null;
+}
+
+<div class="page-head">
+    <div>
+        <h1>Good food belongs on a plate</h1>
+        <p>Providers publish surplus food, recipient organizations request it, and administrators keep the platform trustworthy.</p>
+    </div>
+    <div style="display:flex; gap:10px; flex-wrap:wrap">
+        @if (dashboard is not null)
+        {
+            <a class="btn btn-primary" href="@dashboard">Go to my dashboard</a>
+        }
+        else
+        {
+            <a class="btn btn-ghost" href="/Account/Login">Sign in</a>
+            <a class="btn btn-primary" href="/Account/Register">Create an account</a>
+        }
+    </div>
+</div>
+
+<div class="grid cols-4">
+    <article class="card stat">
+        <div class="label">Active providers</div>
+        <div class="value"><span data-count="@Model.ProviderCount">@Model.ProviderCount</span></div>
+        <div class="note-line">Restaurants, bakeries and supermarkets</div>
+    </article>
+    <article class="card stat">
+        <div class="label">Recipient organizations</div>
+        <div class="value"><span data-count="@Model.RecipientCount">@Model.RecipientCount</span></div>
+        <div class="note-line">Charities and food banks</div>
+    </article>
+    <article class="card stat">
+        <div class="label">Listings available now</div>
+        <div class="value"><span data-count="@Model.AvailableListings">@Model.AvailableListings</span></div>
+        <div class="note-line">Ready to be requested</div>
+    </article>
+</div>
+
+<section class="card" style="margin-top:18px">
+    <div class="card-head"><h2>How it works</h2><a class="link-btn" href="/HowItWorks">Read more</a></div>
+    <p class="muted">A provider lists surplus food, a recipient organization requests a pickup, and the provider confirms a collection time.</p>
+</section>

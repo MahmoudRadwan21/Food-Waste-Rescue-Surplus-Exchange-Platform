@@ -1,0 +1,109 @@
+@page
+@model ReportsModel
+@{ ViewData["Title"] = "My report"; }
+<partial name="_RcptStyles" />
+
+<div class="page-head">
+    <div>
+        <h1>My report</h1>
+        <p>What you requested, what was accepted, and how much food you rescued.</p>
+    </div>
+    <form method="get" class="filter-actions" style="align-items:flex-end">
+        <label class="filters" style="display:grid; gap:6px; font-size:13px; font-weight:600; color:var(--muted)">From
+            <input type="date" name="From" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
+        </label>
+        <label class="filters" style="display:grid; gap:6px; font-size:13px; font-weight:600; color:var(--muted)">To
+            <input type="date" name="To" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
+        </label>
+        <button class="btn btn-primary" type="submit">Apply</button>
+        @if (Model.From is not null || Model.To is not null) { <a class="btn btn-ghost" href="/Recipient/Reports">Reset</a> }
+    </form>
+</div>
+
+<div class="grid cols-4">
+    <section class="card stat">
+        <div class="label">Requests sent</div>
+        <div class="value">@Model.Sent</div>
+        <div class="note-line">@Model.Pending pending right now</div>
+    </section>
+    <section class="card stat">
+        <div class="label">Accepted</div>
+        <div class="value">@Model.Accepted</div>
+        <div class="note-line">@Model.AcceptRate% acceptance rate</div>
+    </section>
+    <section class="card stat">
+        <div class="label">Completed pickups</div>
+        <div class="value">@Model.Completed</div>
+        <div class="note-line">
+            @if (Model.AvgRating is double avg)
+            {
+                <partial name="_Stars" model="(int?)(int)Math.Round(avg)" />
+                <span>@avg.ToString("0.0") avg (@Model.RatingCount)</span>
+            }
+            else { <span>No ratings yet</span> }
+        </div>
+    </section>
+    <section class="card stat">
+        <div class="label">Food received</div>
+        <div class="value">@Model.Kg.ToString("0.##") <span style="font-size:18px" class="muted">kg</span></div>
+        <div class="note-line">
+            @{ var others = Model.Units.Where(u => u.Unit != "kg").ToList(); }
+            @(others.Count == 0 ? "Counted from completed pickups" : "+ " + string.Join(", ", others.Select(u => $"{u.Total:0.##} {u.Unit}")))
+        </div>
+    </section>
+</div>
+
+<div class="grid split">
+    <section class="card">
+        <div class="card-head"><h2>Your providers</h2><span class="muted">Most pickups first</span></div>
+        @if (Model.Providers.Count == 0)
+        {
+            <p class="muted">Nothing to show yet. <a href="/Recipient">Find food</a> and send your first request.</p>
+        }
+        else
+        {
+            <div class="table-wrap flush">
+                <table class="table table-fixed" style="min-width:560px">
+                    <colgroup><col style="width:38%" /><col style="width:16%" /><col style="width:16%" /><col style="width:15%" /><col style="width:15%" /></colgroup>
+                    <thead><tr><th>Provider</th><th>Requests</th><th>Accepted</th><th>Pickups</th><th>Kg</th></tr></thead>
+                    <tbody>
+                    @{ var rank = 0; }
+                    @foreach (var p in Model.Providers)
+                    {
+                        rank++;
+                        <tr>
+                            <td class="cut" title="@p.Name"><span class="rank @(rank == 1 ? "first" : "")">@rank</span><strong>@p.Name</strong></td>
+                            <td class="num">@p.Sent</td>
+                            <td class="num">@p.Accepted</td>
+                            <td class="num">@p.Completed</td>
+                            <td class="num">@p.Kg.ToString("0.##")</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <div style="display:grid; gap:18px; align-content:start">
+        <section class="card">
+            <div class="card-head"><h2>Request outcomes</h2></div>
+            @foreach (var (label, n, tone) in new[] { ("Accepted", Model.Accepted, "ok"), ("Pending", Model.Pending, "warn"), ("Rejected", Model.Rejected, "danger"), ("Cancelled", Model.Cancelled, "") })
+            {
+                <div class="outcome">
+                    <div class="outcome-top"><span>@label</span><span class="num">@n <span class="muted">· @Model.Pct(n)%</span></span></div>
+                    <div class="bar @tone"><i style="--w:@(Model.Pct(n))%"></i></div>
+                </div>
+            }
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2>Food received</h2></div>
+            @if (Model.Units.Count == 0) { <p class="muted">No completed pickups yet.</p> }
+            @foreach (var u in Model.Units)
+            {
+                <div class="unit-row"><span>@u.Unit</span><strong class="num">@u.Total.ToString("0.##")</strong></div>
+            }
+        </section>
+    </div>
+</div>

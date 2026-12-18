@@ -1,0 +1,24 @@
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Reports.IndexModel
+@{ ViewData["Title"] = "Platform reports"; }
+<div class="page-head"><div><h1>Platform reports</h1><p>Statistical overview of accounts, listings, requests, collections and complaints.</p></div></div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px">
+ <article class="card"><span class="muted">All users</span><h2>@Model.Totals.Users</h2><small>@Model.Totals.Providers providers · @Model.Totals.Recipients recipients</small></article>
+ <article class="card"><span class="muted">Food listings</span><h2>@Model.Totals.Listings</h2><small>@Model.Totals.RemovedListings removed</small></article>
+ <article class="card"><span class="muted">Requests</span><h2>@Model.Totals.Requests</h2><small>@Model.Totals.PendingRequests pending</small></article>
+ <article class="card"><span class="muted">Completed collections</span><h2>@Model.Totals.CompletedCollections</h2></article>
+ <article class="card"><span class="muted">Complaints</span><h2>@Model.Totals.Complaints</h2><small>@Model.Totals.OpenComplaints need attention</small></article>
+</div>
+<section class="card" style="margin-top:18px">
+ <h2>Monthly activity — last 6 months</h2>
+ <div class="table-wrap"><table class="table"><thead><tr><th>Month</th><th>New listings</th><th>Requests</th><th>Complaints</th></tr></thead><tbody>
+ @foreach (var m in Model.Months) { <tr><td>@m.Month.ToString("MMMM yyyy")</td><td>@m.Listings</td><td>@m.Requests</td><td>@m.Complaints</td></tr> }
+ </tbody></table></div>
+</section>
+<section class="card" style="margin-top:18px">
+ <h2>Complaint status breakdown</h2>
+ @if (Model.ComplaintStatuses.Count == 0) { <p class="muted">No complaints to report.</p> }
+ else { <div class="table-wrap"><table class="table"><thead><tr><th>Status</th><th>Number of complaints</th></tr></thead><tbody>
+ @foreach (var s in Model.ComplaintStatuses) { <tr><td>@s.Status</td><td>@s.Count</td></tr> }
+ </tbody></table></div> }
+</section>

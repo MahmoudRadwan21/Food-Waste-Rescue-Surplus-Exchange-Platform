@@ -1,108 +1,290 @@
 @page
 @model ReportsModel
-@{ ViewData["Title"] = "My report"; }
+@using System.Globalization
+@{
+    ViewData["Title"] = "My report";
+    var inv = CultureInfo.InvariantCulture;
+    var rows = Model.MonthRows;
+    var now = Model.Now;
+    var prev = Model.Prev;
+    var today = DateTime.Today;
+    var spanLabel = Model.Custom
+        ? $"{Model.From:d MMM yyyy} to {Model.To:d MMM yyyy}"
+        : $"Last {Model.Months} months";
+    var csvUrl = Model.Custom
+        ? $"/Recipient/Reports?handler=csv&from={Model.From!.Value.ToString("yyyy-MM-dd", inv)}&to={Model.To!.Value.ToString("yyyy-MM-dd", inv)}"
+        : $"/Recipient/Reports?handler=csv&months={Model.Months}";
+
+    string Num(decimal v) => v.ToString("0.##", inv);
+    string F(double v) => v.ToString("0.##", inv);
+
+    // delta pill: (css class, text) - "up" is good for every KPI on this page
+    (string Cls, string Text)? Delta(decimal cur, decimal before, string upWord = "new")
+    {
+        if (!Model.HasPrev) return null;
+        var d = cur - before;
+        if (d > 0) return ("rp-up", "+" + Num(d) + " " + upWord);
+        if (d < 0) return ("rp-down", "-" + Num(-d));
+        return ("rp-same", "no change");
+    }
+
+    string Spark(IReadOnlyList<double> v)
+    {
+        if (v.Count < 2) return "";
+        double min = v.Min(), max = v.Max(), span = max - min;
+        var pts = string.Join(" ", v.Select((val, i) =>
+        {
+            var x = i * 100.0 / (v.Count - 1);
+            var y = span <= 0 ? 14 : 25 - (val - min) / span * 22;
+            return F(x) + "," + F(y);
+        }));
+        return "<svg class=\"rp-spark\" viewBox=\"0 0 100 28\" preserveAspectRatio=\"none\" aria-hidden=\"true\"><polygon points=\"0,28 "
+            + pts + " 100,28\"></polygon><polyline points=\"" + pts + "\"></polyline></svg>";
+    }
+
+    // chart scale: 4 steps, whole numbers
+    var maxVal = rows.Count == 0 ? 0 : rows.Max(m => Math.Max(m.Requests, m.Collected));
+    var step = Math.Max(1, (int)Math.Ceiling(Math.Max(4, maxVal) / 4.0));
+    var top = step * 4;
+    var busiest = rows.Count == 0 ? null : rows.OrderByDescending(m => m.Requests).First();
+    var ratingSeries = rows.Where(m => m.Rating.HasValue).Select(m => m.Rating!.Value).ToList();
+    var spanClass = rows.Count <= 3 ? "rp-span-3" : rows.Count <= 6 ? "rp-span-6" : "rp-span-12";
+    var prevWord = $"vs previous {Model.Months} months";
+}
 <partial name="_RcptStyles" />
-
-<div class="page-head">
-    <div>
-        <h1>My report</h1>
-        <p>What you requested, what was accepted, and how much food you rescued.</p>
+<link rel="stylesheet" href="~/css/recipient.css" asp-append-version="true" />
+<div class="rc">
+    <div class="page-head">
+        <div>
+            <h1>My report</h1>
+            <p>What you requested, collected and rated, with how it compares to before.</p>
+        </div>
     </div>
-    <form method="get" class="filter-actions" style="align-items:flex-end">
-        <label class="filters" style="display:grid; gap:6px; font-size:13px; font-weight:600; color:var(--muted)">From
-            <input type="date" name="From" value="@(Model.From?.ToString("yyyy-MM-dd"))" />
-        </label>
-        <label class="filters" style="display:grid; gap:6px; font-size:13px; font-weight:600; color:var(--muted)">To
-            <input type="date" name="To" value="@(Model.To?.ToString("yyyy-MM-dd"))" />
-        </label>
-        <button class="btn btn-primary" type="submit">Apply</button>
-        @if (Model.From is not null || Model.To is not null) { <a class="btn btn-ghost" href="/Recipient/Reports">Reset</a> }
-    </form>
-</div>
 
-<div class="grid cols-4">
-    <section class="card stat">
-        <div class="label">Requests sent</div>
-        <div class="value">@Model.Sent</div>
-        <div class="note-line">@Model.Pending pending right now</div>
-    </section>
-    <section class="card stat">
-        <div class="label">Accepted</div>
-        <div class="value">@Model.Accepted</div>
-        <div class="note-line">@Model.AcceptRate% acceptance rate</div>
-    </section>
-    <section class="card stat">
-        <div class="label">Completed pickups</div>
-        <div class="value">@Model.Completed</div>
-        <div class="note-line">
-            @if (Model.AvgRating is double avg)
+    <div class="rp-tools">
+        <nav class="rp-range" aria-label="Timeframe">
+            @foreach (var m in new[] { 3, 6, 12 })
             {
-                <partial name="_Stars" model="(int?)(int)Math.Round(avg)" />
-                <span>@avg.ToString("0.0") avg (@Model.RatingCount)</span>
+                <a href="/Recipient/Reports?months=@m" aria-current="@(!Model.Custom && Model.Months == m ? "true" : null)">Last @m months</a>
             }
-            else { <span>No ratings yet</span> }
+        </nav>
+        <div class="rp-actions">
+            <a class="btn btn-ghost btn-sm" href="@csvUrl">Download CSV</a>
+            <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Print / Save as PDF</button>
         </div>
-    </section>
-    <section class="card stat">
-        <div class="label">Food received</div>
-        <div class="value">@Model.Kg.ToString("0.##") <span style="font-size:18px" class="muted">kg</span></div>
-        <div class="note-line">
-            @{ var others = Model.Units.Where(u => u.Unit != "kg").ToList(); }
-            @(others.Count == 0 ? "Counted from completed pickups" : "+ " + string.Join(", ", others.Select(u => $"{u.Total:0.##} {u.Unit}")))
-        </div>
-    </section>
-</div>
+    </div>
+    <p class="rp-print-meta">@spanLabel</p>
 
-<div class="grid split">
-    <section class="card">
-        <div class="card-head"><h2>Your providers</h2><span class="muted">Most pickups first</span></div>
-        @if (Model.Providers.Count == 0)
-        {
-            <p class="muted">Nothing to show yet. <a href="/Recipient">Find food</a> and send your first request.</p>
-        }
-        else
-        {
-            <div class="table-wrap flush">
-                <table class="table table-fixed" style="min-width:560px">
-                    <colgroup><col style="width:38%" /><col style="width:16%" /><col style="width:16%" /><col style="width:15%" /><col style="width:15%" /></colgroup>
-                    <thead><tr><th>Provider</th><th>Requests</th><th>Accepted</th><th>Pickups</th><th>Kg</th></tr></thead>
-                    <tbody>
-                    @{ var rank = 0; }
-                    @foreach (var p in Model.Providers)
-                    {
-                        rank++;
-                        <tr>
-                            <td class="cut" title="@p.Name"><span class="rank @(rank == 1 ? "first" : "")">@rank</span><strong>@p.Name</strong></td>
-                            <td class="num">@p.Sent</td>
-                            <td class="num">@p.Accepted</td>
-                            <td class="num">@p.Completed</td>
-                            <td class="num">@p.Kg.ToString("0.##")</td>
-                        </tr>
-                    }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </section>
-
-    <div style="display:grid; gap:18px; align-content:start">
+    @if (Model.Sent == 0)
+    {
         <section class="card">
-            <div class="card-head"><h2>Request outcomes</h2></div>
-            @foreach (var (label, n, tone) in new[] { ("Accepted", Model.Accepted, "ok"), ("Pending", Model.Pending, "warn"), ("Rejected", Model.Rejected, "danger"), ("Cancelled", Model.Cancelled, "") })
-            {
-                <div class="outcome">
-                    <div class="outcome-top"><span>@label</span><span class="num">@n <span class="muted">· @Model.Pct(n)%</span></span></div>
-                    <div class="bar @tone"><i style="--w:@(Model.Pct(n))%"></i></div>
+            <p class="rp-empty">No requests in this period yet. Browse <a href="/Recipient">available food</a> to send your first request.</p>
+        </section>
+    }
+
+    <section class="card rp-kpis" aria-label="Summary">
+        <dl class="rp-numbers">
+            <div>
+                <dt>Requests sent</dt>
+                <dd>@Model.Sent
+                    @if (Delta(now.Sent, prev.Sent) is var d1 && d1 is not null) { <span class="rp-trend @d1.Value.Cls"><span class="rp-arrow"></span>@d1.Value.Text</span> }
+                </dd>
+                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Requests).ToList()))</dd>
+            </div>
+            <div>
+                <dt>Accepted</dt>
+                <dd>@Model.Accepted
+                    @if (Delta(now.Accepted, prev.Accepted) is var d2 && d2 is not null) { <span class="rp-trend @d2.Value.Cls"><span class="rp-arrow"></span>@d2.Value.Text</span> }
+                    <small>@Model.AcceptRate.ToString("0", inv)% accept rate</small>
+                </dd>
+                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Accepted).ToList()))</dd>
+            </div>
+            <div>
+                <dt>Collected</dt>
+                <dd>@Model.Completed
+                    @if (Delta(now.Completed, prev.Completed) is var d3 && d3 is not null) { <span class="rp-trend @d3.Value.Cls"><span class="rp-arrow"></span>@d3.Value.Text</span> }
+                    <small>pickups completed</small>
+                </dd>
+                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Collected).ToList()))</dd>
+            </div>
+            <div>
+                <dt>Food collected</dt>
+                <dd>@Num(Model.Kg)<small>kg</small>
+                    @if (Delta(now.Kg, prev.Kg) is var d4 && d4 is not null) { <span class="rp-trend @d4.Value.Cls"><span class="rp-arrow"></span>@d4.Value.Text</span> }
+                </dd>
+                <dd class="rp-spark-wrap">@Html.Raw(Spark(rows.Select(m => (double)m.Kg).ToList()))</dd>
+            </div>
+            <div>
+                <dt>Average rating</dt>
+                @if (Model.AvgRating is double avg)
+                {
+                    <dd>@avg.ToString("0.0", inv)
+                        @if (Model.HasPrev && prev.Rating is double pr)
+                        {
+                            var dr = Math.Round(avg - pr, 1);
+                            <span class="rp-trend @(dr > 0 ? "rp-up" : dr < 0 ? "rp-down" : "rp-same")"><span class="rp-arrow"></span>@(dr > 0 ? "+" + dr.ToString("0.0", inv) + " new" : dr < 0 ? dr.ToString("0.0", inv) : "no change")</span>
+                        }
+                        <small>@Model.RatingCount @(Model.RatingCount == 1 ? "rating" : "ratings")</small>
+                    </dd>
+                }
+                else
+                {
+                    <dd class="rp-none">-<small>No ratings yet</small></dd>
+                }
+                <dd class="rp-spark-wrap">@Html.Raw(Spark(ratingSeries))</dd>
+            </div>
+        </dl>
+        @if (Model.HasPrev)
+        {
+            <p class="rp-note">Deltas compare with the previous @Model.Months months.</p>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="rp-h2">Requests and collections by month</h2>
+        <ul class="rp-legend">
+            <li><span class="rp-key rp-bar-req"></span>Requests sent</li>
+            <li><span class="rp-key rp-bar-done"></span>Collected</li>
+        </ul>
+        <figure class="rp-chart @spanClass @(rows.Count > 6 ? "rp-dense" : "")" role="img" aria-label="Grouped bars of requests sent and collected, per month">
+            <div class="rp-plot">
+                <div class="rp-grid">
+                    @for (var t = 4; t >= 0; t--)
+                    {
+                        <div class="rp-tick"><span>@(t * step)</span></div>
+                    }
                 </div>
+                <div class="rp-cols">
+                    @foreach (var m in rows)
+                    {
+                        var isNow = m.Month.Year == today.Year && m.Month.Month == today.Month;
+                        <div class="rp-col" title="@m.Month.ToString("MMMM yyyy", inv): @m.Requests sent, @m.Collected collected">
+                            <div class="rp-pair">
+                                <div class="rp-bar rp-bar-req" style="--v:@F(m.Requests * 100.0 / top)"><span class="rp-val">@m.Requests</span></div>
+                                <div class="rp-bar rp-bar-done" style="--v:@F(m.Collected * 100.0 / top)"><span class="rp-val">@m.Collected</span></div>
+                            </div>
+                            <div class="rp-m">@m.Month.ToString("MMM", inv)@(isNow ? "*" : "")</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </figure>
+        <p class="rp-note">
+            @if (rows.Any(m => m.Month.Year == today.Year && m.Month.Month == today.Month)) { <text>* Current month, still in progress. </text> }
+            @if (busiest is not null && busiest.Requests > 0) { <text>Busiest month: @busiest.Month.ToString("MMMM yyyy", inv) (@busiest.Requests @(busiest.Requests == 1 ? "request" : "requests")).</text> }
+        </p>
+        <details class="uic-tt">
+            <summary>View as table</summary>
+            <table class="table">
+                <thead><tr><th>Month</th><th>Requests</th><th>Accepted</th><th>Collected</th><th>Kg</th></tr></thead>
+                <tbody>
+                    @foreach (var m in rows)
+                    {
+                        <tr><td>@m.Month.ToString("MMM yyyy", inv)</td><td>@m.Requests</td><td>@m.Accepted</td><td>@m.Collected</td><td>@Num(m.Kg)</td></tr>
+                    }
+                </tbody>
+            </table>
+        </details>
+    </section>
+
+    <div class="rp-duo rp-top">
+        <section class="card">
+            <h2 class="rp-h2">How your requests went</h2>
+            <div class="rp-fun">
+                <div class="rp-rate">
+                    <strong>@Model.AcceptRate.ToString("0", inv)%</strong>
+                    <span>accepted</span>
+                    <small>@Model.Accepted of @Model.Sent requests</small>
+                </div>
+                <ul class="rp-steps">
+                    <li><span>Sent</span><span class="rp-track"><span class="rp-fill" style="--w:@(Model.Sent == 0 ? 0 : 100)"></span></span><span class="rp-step-n">@Model.Sent</span></li>
+                    <li><span>Accepted</span><span class="rp-track"><span class="rp-fill" style="--w:@F(Model.Pct(Model.Accepted))"></span></span><span class="rp-step-n">@Model.Accepted</span></li>
+                    <li><span>Collected</span><span class="rp-track"><span class="rp-fill" style="--w:@F(Model.Pct(Model.Completed))"></span></span><span class="rp-step-n">@Model.Completed</span></li>
+                </ul>
+            </div>
+            <dl class="rp-loss">
+                <div><dt>Pending</dt><dd>@Model.Pending</dd></div>
+                <div><dt>Rejected</dt><dd>@Model.Rejected</dd></div>
+                <div><dt>Cancelled</dt><dd>@Model.Cancelled</dd></div>
+            </dl>
+
+            <h3 class="rp-h3">Ratings you gave</h3>
+            @if (Model.RatingCount == 0)
+            {
+                <p class="rp-empty">No ratings in this period.</p>
+            }
+            else
+            {
+                <ul class="rp-steps rp-stars">
+                    @for (var s = 5; s >= 1; s--)
+                    {
+                        var n = Model.StarCounts[s];
+                        <li><span>@s @(s == 1 ? "star" : "stars")</span><span class="rp-track"><span class="rp-fill" style="--w:@F(n * 100.0 / Model.RatingCount)"></span></span><span class="rp-step-n">@n</span></li>
+                    }
+                </ul>
+            }
+
+            <h3 class="rp-h3">Latest feedback</h3>
+            @if (Model.Feedback.Count == 0)
+            {
+                <p class="rp-empty">No written feedback in this period.</p>
+            }
+            else
+            {
+                <ul class="rp-quotes">
+                    @foreach (var f in Model.Feedback)
+                    {
+                        <li>
+                            <span class="stars" aria-label="@f.Rating out of 5">@for (var i = 1; i <= 5; i++) { <span class="star@(i <= f.Rating ? " on" : "")">&#9733;</span> }</span>
+                            <p>@f.Comment</p>
+                            <span>@f.Provider</span>
+                        </li>
+                    }
+                </ul>
             }
         </section>
 
         <section class="card">
-            <div class="card-head"><h2>Food received</h2></div>
-            @if (Model.Units.Count == 0) { <p class="muted">No completed pickups yet.</p> }
-            @foreach (var u in Model.Units)
+            <h2 class="rp-h2">Your top providers</h2>
+            @if (Model.Providers.Count == 0)
             {
-                <div class="unit-row"><span>@u.Unit</span><strong class="num">@u.Total.ToString("0.##")</strong></div>
+                <p class="rp-empty">No providers in this period.</p>
+            }
+            else
+            {
+                var maxDone = Math.Max(1, Model.Providers.Max(p => p.Completed));
+                <ol class="rp-rank">
+                    @{ var rank = 0; }
+                    @foreach (var p in Model.Providers.Take(8))
+                    {
+                        rank++;
+                        <li>
+                            <strong><span class="rank@(rank == 1 ? " first" : "")">@rank</span>@p.Name</strong>
+                            <span class="num">@p.Completed collected<span class="rp-sub"> of @p.Sent @(p.Sent == 1 ? "request" : "requests")</span></span>
+                            <span class="rp-track"><span class="rp-fill" style="--w:@F(p.Completed * 100.0 / maxDone)"></span></span>
+                        </li>
+                    }
+                </ol>
+            }
+
+            <h3 class="rp-h3">Collected by category</h3>
+            @if (Model.Categories.Count == 0)
+            {
+                <p class="rp-empty">Nothing collected in this period.</p>
+            }
+            else
+            {
+                <div class="table-wrap">
+                    <table class="table rp-num">
+                        <thead><tr><th>Category</th><th>Collected</th></tr></thead>
+                        <tbody>
+                            @foreach (var c in Model.Categories)
+                            {
+                                <tr><td>@c.Category</td><td>@c.Summary</td></tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
             }
         </section>
     </div>

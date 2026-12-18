@@ -1,0 +1,16 @@
+@page
+@model StatusCodeModel
+@{
+    ViewData["Title"] = Model.Heading;
+}
+
+<div class="page-head">
+    <div>
+        <h1>@Model.Heading</h1>
+        <p>@Model.Message</p>
+    </div>
+</div>
+
+<section class="card">
+    <a class="btn btn-primary" href="/">Back to home</a>
+</section>

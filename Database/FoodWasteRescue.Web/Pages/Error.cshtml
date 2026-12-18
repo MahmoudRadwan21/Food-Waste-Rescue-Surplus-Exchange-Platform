@@ -1,0 +1,20 @@
+﻿@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="page-head">
+    <div>
+        <h1>Something went wrong</h1>
+        <p>An unexpected error happened while processing your request. Please try again.</p>
+    </div>
+</div>
+
+<section class="card">
+    @if (Model.ShowRequestId)
+    {
+        <p class="muted">Reference: <code>@Model.RequestId</code></p>
+    }
+    <a class="btn btn-primary" href="/">Back to home</a>
+</section>

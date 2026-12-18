@@ -1,0 +1,19 @@
+﻿@model FoodWasteRescue.Web.Data.NavLinkModel
+@using FoodWasteRescue.Web.Data
+@{
+    // Section roots (/Provider, /Admin, /Recipient, /) are active only on an exact match.
+    // Deeper links are active when the current URL is the link or lives under it.
+    var rawPath = Context.Request.Path.Value ?? "/";
+    var path = rawPath.Length > 1 ? rawPath.TrimEnd('/') : rawPath;
+    var isRoot = Model.Href.Trim('/').IndexOf('/') < 0;
+    var excluded = Model.Except is not null && Context.Request.Path.StartsWithSegments(Model.Except, StringComparison.OrdinalIgnoreCase);
+    var active = !excluded && (isRoot
+        ? string.Equals(path, Model.Href, StringComparison.OrdinalIgnoreCase)
+        : Context.Request.Path.StartsWithSegments(Model.Href, StringComparison.OrdinalIgnoreCase));
+}
+<a class="nav-link" href="@Model.Href" data-label="@Model.Label" title="@Model.Label"
+   aria-current="@(active ? "page" : null)">
+    <svg viewBox="0 0 24 24">@Html.Raw(Icons.Get(Model.Icon))</svg>
+    <span class="label">@Model.Label</span>
+    @if (Model.Badge is int n) { <em class="pill">@n</em> }
+</a>
