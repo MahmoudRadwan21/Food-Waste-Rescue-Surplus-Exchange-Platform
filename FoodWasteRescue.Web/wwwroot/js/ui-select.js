@@ -278,6 +278,16 @@
     sync();
   }
 
+  // Every <select> is enhanced unless opted out (data-native), multi-line, or already handled.
+  function eligible(select) {
+    return !known.has(select)
+      && !select.hasAttribute('data-native')
+      && !select.multiple
+      && !(select.size > 1)
+      && !select.closest('.ui-select, .uic-sel')
+      && !select.dataset.uiDone;
+  }
+
   function scan(root) {
     if (root.nodeType !== 1) return;
     const wrappers = Array.from(root.querySelectorAll('.ui-select'));
@@ -289,7 +299,7 @@
     const selects = Array.from(root.querySelectorAll('select'));
     if (root.matches('select')) selects.push(root);
     selects.forEach(select => {
-      if (!known.has(select) && (select.closest('.pv') || select.hasAttribute('data-ui-select')) && !select.hasAttribute('data-native')) enhance(select);
+      if (eligible(select)) enhance(select);
     });
   }
 
