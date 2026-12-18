@@ -35,6 +35,9 @@ public class IndexModel : PageModel
 
     public void OnGet()
     {
+        if (Date is DateTime picked && picked.Date < DateTime.Today)
+            Date = null;
+
         Categories = _db.Query("SELECT category_id, category_name FROM Food_Category ORDER BY category_name",
             r => (r.GetInt32(0), r.GetString(1)));
 

@@ -40,6 +40,9 @@
 
   /* =============== Date & time picker =============== */
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var offStyle = document.createElement('style');
+  offStyle.textContent = '.uic-opt:disabled, .uic-ampm button:disabled { color: color-mix(in srgb, var(--uic-text) 30%, transparent); cursor: not-allowed; }';
+  document.head.appendChild(offStyle);
   var WHEEL_STEP = 0.42;
   var WHEEL_MAX = 1.2;
   function paintWheel(list, pos) {
@@ -70,6 +73,8 @@
     var timeSet = kind !== 'date'; // for date + time column: true once the user picks a time
     var min = hasDate && inp.min ? parseVal(inp.min, kind) : null;
     var max = hasDate && inp.max ? parseVal(inp.max, kind) : null;
+    var minNow = inp.hasAttribute('data-min-now');
+    var clamped = false;
     var now = new Date();
     var cur = { y: null, m: null, d: null, h: now.getHours(), mi: now.getMinutes() };
     var filled = false;
@@ -113,7 +118,19 @@
       if (withTime) return timeSet ? s + ', ' + time12(cur.h, cur.mi) : s + ' ' + cur.y;
       return kind === 'date' ? s + ' ' + cur.y : s + ', ' + time12(cur.h, cur.mi);
     }
+    function clampPast() {
+      clamped = false;
+      if (!minNow || !hasTime || !filled || cur.d == null) return;
+      var n = new Date();
+      if (cur.y !== n.getFullYear() || cur.m !== n.getMonth() || cur.d !== n.getDate()) return;
+      if (cur.h * 60 + cur.mi < n.getHours() * 60 + n.getMinutes()) {
+        cur.h = n.getHours();
+        cur.mi = n.getMinutes();
+        clamped = true;
+      }
+    }
     function commit() {
+      clampPast();
       inp.value = outVal();
       disp.value = fmt();
       if (preview) preview.textContent = fmt() || (hasDate ? 'Select a date' : 'Select a time');
@@ -138,6 +155,10 @@
 
     function dayOff(y, m, d) {
       var k = y * 10000 + m * 100 + d;
+      if (minNow) {
+        var t0 = new Date();
+        if (k < t0.getFullYear() * 10000 + t0.getMonth() * 100 + t0.getDate()) return true;
+      }
       if (min && k < min.y * 10000 + min.m * 100 + min.d) return true;
       if (max && k > max.y * 10000 + max.m * 100 + max.d) return true;
       return false;
@@ -168,7 +189,8 @@
           if (dayOff(vy, vm, d)) b.disabled = true;
           b.addEventListener('click', function () {
             cur.y = vy; cur.m = vm; cur.d = d; filled = true;
-            commit(); renderCal();
+            commit(); renderCal(); renderTime();
+            if (clamped) centerActive(true);
             if (kind === 'date' && !withTime) close();
           });
           calGrid.appendChild(b);
@@ -182,6 +204,16 @@
       Array.prototype.forEach.call(listsEl.min.children, function (b) { b.classList.toggle('is-sel', filled && timeSet && +b.dataset.v === cur.mi); });
       ampmBtns.AM.classList.toggle('is-sel', cur.h < 12);
       ampmBtns.PM.classList.toggle('is-sel', cur.h >= 12);
+      var n = new Date();
+      var onToday = minNow && (cur.d == null || (cur.y === n.getFullYear() && cur.m === n.getMonth() && cur.d === n.getDate()));
+      var pm = cur.h >= 12;
+      Array.prototype.forEach.call(listsEl.hour.children, function (b) {
+        if (b.classList.contains('uic-opt')) b.disabled = !!onToday && ((+b.dataset.v % 12) + (pm ? 12 : 0)) < n.getHours();
+      });
+      Array.prototype.forEach.call(listsEl.min.children, function (b) {
+        if (b.classList.contains('uic-opt')) b.disabled = !!onToday && cur.h === n.getHours() && +b.dataset.v < n.getMinutes();
+      });
+      ampmBtns.AM.disabled = !!onToday && n.getHours() >= 12;
     }
     function centerActive(smooth) {
       var animate = smooth && !reduceMotion.matches;
@@ -217,6 +249,11 @@
           return;
         }
         var b = l._btns[Math.max(0, Math.min(l._btns.length - 1, Math.round(pos)))];
+        clearTimeout(l._settle);
+        if (b.disabled) {
+          l._settle = setTimeout(function () { if (pop) centerActive(true); }, 220);
+          return;
+        }
         var v = +b.dataset.v;
         var curV = l._part === 'hour' ? (cur.h % 12 || 12) : cur.mi;
         if (timeSet && filled && v === curV) return;
@@ -224,6 +261,7 @@
         if (l._part === 'hour') cur.h = (v % 12) + (cur.h >= 12 ? 12 : 0);
         else cur.mi = v;
         commit(); renderTime(); renderCal();
+        if (clamped) centerActive(true);
       });
     }
 
