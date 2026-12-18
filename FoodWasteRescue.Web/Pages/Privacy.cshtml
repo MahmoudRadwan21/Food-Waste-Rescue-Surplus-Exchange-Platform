@@ -1,39 +1,227 @@
-﻿@page
+@page
 @model PrivacyModel
 @{
     ViewData["Title"] = "Privacy Policy";
+    var isAuth = User?.Identity?.IsAuthenticated == true;
+    var isAdmin = User?.IsInRole("Administrator") == true;
+    var isProvider = User?.IsInRole("Provider") == true;
+    var isRecipient = isAuth && !isAdmin && !isProvider;
+    var profileUrl = isAuth ? "/Account/Profile" : "/Account/Login";
+    var reportsUrl = isAdmin ? "/Admin/Reports" : isProvider ? "/Provider/Reports" : isRecipient ? "/Recipient/Reports" : null;
 }
+<link rel="stylesheet" href="~/css/privacy.css" asp-append-version="true" />
 
-<div class="page-head">
-    <div>
-        <h1>Privacy Policy</h1>
-        <p>How Food Waste Rescue collects, uses and protects your information.</p>
-    </div>
+<div class="pp">
+    <header class="page-head pp-head">
+        <div>
+            <h1>Privacy Policy</h1>
+            <p>How Food Waste Rescue handles account, organization, and pickup information.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm pp-print-btn" onclick="window.print()">Print / Save as PDF</button>
+    </header>
+    <p class="pp-print-meta">Food Waste Rescue &middot; Privacy Policy &middot; Last updated December 2026</p>
+
+    <article class="card pp-doc">
+        <div class="pp-bar">
+            <div class="pp-bar-meta">
+                <span>Last updated <strong>December 2026</strong></span>
+                <span class="pp-sep" aria-hidden="true">&middot;</span>
+                <span>Providers, Recipients &amp; Administrators</span>
+                <span class="pp-sep" aria-hidden="true">&middot;</span>
+                <span>No ads or data resale</span>
+            </div>
+            <nav class="pp-jump" aria-label="Policy sections">
+                <a href="#pp-collect">Data collected</a>
+                <a href="#pp-use">Usage</a>
+                <a href="#pp-visibility">Visibility</a>
+                <a href="#pp-security">Security</a>
+                <a href="#pp-choices">Your choices</a>
+            </nav>
+        </div>
+
+        <div class="pp-rows">
+            <section class="pp-row" id="pp-overview">
+                <div class="pp-label">
+                    <h2>Overview</h2>
+                </div>
+                <div class="pp-content">
+                    <p class="pp-lead">
+                        This policy applies to Food Providers, Recipients, and Administrators using Food Waste Rescue.
+                        We collect only the information required to approve partner accounts, coordinate surplus food pickups,
+                        and maintain accurate rescue and food-safety records. We never sell personal data or run third-party advertising trackers.
+                    </p>
+                </div>
+            </section>
+
+            <section class="pp-row" id="pp-collect">
+                <div class="pp-label">
+                    <h2>Information we collect</h2>
+                    <p class="pp-sub">Data stored during registration and platform activity.</p>
+                </div>
+                <div class="pp-content">
+                    <div class="pp-collect-grid">
+                        <div class="pp-box">
+                            <h3>Account details</h3>
+                            <p>Username, email address, phone number, assigned role, and a salted one-way password hash.</p>
+                        </div>
+                        <div class="pp-box">
+                            <h3>Organization profile</h3>
+                            <p>Business or charity name, organization type, license or registration number, and primary contact person.</p>
+                        </div>
+                        <div class="pp-box">
+                            <h3>Surplus and pickup records</h3>
+                            <p>Food listings, quantities and units, collection requests, scheduled pickup times, and completion status.</p>
+                        </div>
+                        <div class="pp-box">
+                            <h3>Feedback and moderation</h3>
+                            <p>Pickup ratings, written reviews, filed complaints, and platform notifications.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pp-row" id="pp-use">
+                <div class="pp-label">
+                    <h2>How we use it</h2>
+                    <p class="pp-sub">Operational and safety purposes only.</p>
+                </div>
+                <div class="pp-content">
+                    <div class="pp-use-grid">
+                        <div class="pp-use-item">
+                            <h3>Account verification</h3>
+                            <p>Review and approve new Provider and Recipient registrations before granting full platform access.</p>
+                        </div>
+                        <div class="pp-use-item">
+                            <h3>Pickup coordination</h3>
+                            <p>Match available surplus listings with recipient requests and deliver status updates for scheduled handovers.</p>
+                        </div>
+                        <div class="pp-use-item">
+                            <h3>Impact reporting</h3>
+                            <p>Calculate rescued meals, kilograms, and other units for monthly activity summaries and CSV exports.</p>
+                        </div>
+                        <div class="pp-use-item">
+                            <h3>Safety and moderation</h3>
+                            <p>Investigate reported issues or complaints so food-safety standards stay consistent across the exchange.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pp-row" id="pp-visibility">
+                <div class="pp-label">
+                    <h2>Who can see what</h2>
+                    <p class="pp-sub">Access is scoped to each role's workspace.</p>
+                </div>
+                <div class="pp-content">
+                    <div class="pp-matrix-box">
+                        <table class="table table-compact pp-matrix">
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th class="@(isProvider ? "is-role" : "")">Providers</th>
+                                    <th class="@(isRecipient ? "is-role" : "")">Recipients</th>
+                                    <th class="@(isAdmin ? "is-role" : "")">Administrators</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="pp-field">Organization name and pickup area</td>
+                                    <td class="@(isProvider ? "is-role" : "")">Visible</td>
+                                    <td class="@(isRecipient ? "is-role" : "")">Visible</td>
+                                    <td class="@(isAdmin ? "is-role" : "")">Full access</td>
+                                </tr>
+                                <tr>
+                                    <td class="pp-field">Listings, requests, and pickup status</td>
+                                    <td class="@(isProvider ? "is-role" : "")">Own listings</td>
+                                    <td class="@(isRecipient ? "is-role" : "")">Own requests</td>
+                                    <td class="@(isAdmin ? "is-role" : "")">Full access</td>
+                                </tr>
+                                <tr>
+                                    <td class="pp-field">Personal contact and license details</td>
+                                    <td class="@(isProvider ? "is-role" : "")">Own only</td>
+                                    <td class="@(isRecipient ? "is-role" : "")">Own only</td>
+                                    <td class="@(isAdmin ? "is-role" : "")">Full access</td>
+                                </tr>
+                                <tr>
+                                    <td class="pp-field">Pickup ratings and reviews</td>
+                                    <td class="@(isProvider ? "is-role" : "")">Own listings</td>
+                                    <td class="@(isRecipient ? "is-role" : "")">Own submitted</td>
+                                    <td class="@(isAdmin ? "is-role" : "")">Full access</td>
+                                </tr>
+                                <tr>
+                                    <td class="pp-field">Complaints and moderation notes</td>
+                                    <td class="pp-muted @(isProvider ? "is-role" : "")">Not shared</td>
+                                    <td class="@(isRecipient ? "is-role" : "")">Own filed</td>
+                                    <td class="@(isAdmin ? "is-role" : "")">Review access</td>
+                                </tr>
+                                <tr>
+                                    <td class="pp-field">Password hash</td>
+                                    <td class="pp-muted @(isProvider ? "is-role" : "")">Never shown</td>
+                                    <td class="pp-muted @(isRecipient ? "is-role" : "")">Never shown</td>
+                                    <td class="pp-muted @(isAdmin ? "is-role" : "")">Never shown</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pp-row" id="pp-security">
+                <div class="pp-label">
+                    <h2>Security and retention</h2>
+                </div>
+                <div class="pp-content">
+                    <div class="pp-split">
+                        <div class="pp-split-col">
+                            <h3>Protection and essential storage</h3>
+                            <p>
+                                Passwords are stored exclusively as salted one-way hashes, and every form action is protected
+                                by anti-forgery tokens and server-side role checks. Essential cookies maintain your sign-in session,
+                                while local browser storage remembers your Light or Dark theme and sidebar state.
+                            </p>
+                        </div>
+                        <div class="pp-split-col">
+                            <h3>Operational retention</h3>
+                            <p>
+                                Account details remain active for as long as you participate on the platform. Completed pickup records
+                                are retained so Providers, Recipients, and Administrators maintain accurate rescue totals and
+                                food-safety traceability.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="pp-row" id="pp-choices">
+                <div class="pp-label">
+                    <h2>Your choices</h2>
+                </div>
+                <div class="pp-content">
+                    <div class="pp-choices">
+                        <p>
+                            @if (isAdmin)
+                            {
+                                <text>Update your account details or password anytime from your Profile, or export platform-wide activity summaries as CSV from Reports.</text>
+                            }
+                            else if (isAuth)
+                            {
+                                <text>Update your contact details, organization profile, or password anytime from your Profile, or export your monthly records as CSV from Reports. To deactivate your account or ask about how your data is handled, contact a platform administrator.</text>
+                            }
+                            else
+                            {
+                                <text>Sign in to update your profile details, change your password, and export monthly activity reports as CSV. To close an account or ask a question about your data, contact a platform administrator.</text>
+                            }
+                        </p>
+                        <div class="pp-choice-actions">
+                            <a class="btn btn-ghost btn-sm" href="@profileUrl">@(isAuth ? "Manage profile" : "Sign in")</a>
+                            @if (reportsUrl is not null)
+                            {
+                                <a class="btn btn-ghost btn-sm" href="@reportsUrl">Open reports</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </article>
 </div>
-
-<section class="card" style="max-width:860px; display:grid; gap:18px">
-    <div>
-        <h2>What we collect</h2>
-        <p>When you create an account we store your username, email address, phone number and password. Providers and recipient organizations also give their organization details, such as the business or organization name, type, license or registration number and contact person. While you use the platform we record the food listings, collection requests, pickups, ratings, complaints and notifications that you create or receive.</p>
-    </div>
-
-    <div>
-        <h2>How we use it</h2>
-        <p>We use this information to approve accounts, connect food providers with recipient organizations, schedule and confirm pickups, handle complaints and prepare summary reports about platform activity. We do not sell your information and we do not use it for advertising.</p>
-    </div>
-
-    <div>
-        <h2>Who can see it</h2>
-        <p>Recipient organizations see the provider name, pickup location and food details of listings that are available. Providers see the organization name and message of recipients who request their food. Administrators can review accounts, listings, requests and complaints to keep the platform safe. Other contact details are never shown to other users.</p>
-    </div>
-
-    <div>
-        <h2>How we protect it</h2>
-        <p>Passwords are never stored as plain text. They are protected with a salted one-way hash. Each role can open only its own pages, and every change to the data goes through the application.</p>
-    </div>
-
-    <div>
-        <h2>Your choices</h2>
-        <p>You can update your contact details and organization details from your profile and change your password at any time. To close your account or ask about your data, contact the platform administrator.</p>
-    </div>
-</section>
