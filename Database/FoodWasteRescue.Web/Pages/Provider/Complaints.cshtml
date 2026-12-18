@@ -1,0 +1,53 @@
+@page
+@model FoodWasteRescue.Web.Pages.Provider.ComplaintsModel
+@{ ViewData["Title"] = "Complaints"; }
+<div class="page-head"><div><h1>Complaints</h1><p>Report a problem with a pickup, one of your listings or a recipient, and follow how the administrators handle it.</p></div></div>
+<div class="stack">
+ <section class="card">
+  <div class="card-head"><h2>Submit a complaint</h2></div>
+  <form method="post" class="cp-form" novalidate>
+   <div class="cp-row">
+    <label class="field">Subject
+     <input asp-for="Subject" maxlength="150" autocomplete="off" />
+     <span asp-validation-for="Subject" class="text-danger"></span>
+    </label>
+    <label class="field">What is it about?
+     <select asp-for="Target" asp-items="Model.TargetOptions"><option value="">Choose a pickup, listing or recipient</option></select>
+     <span asp-validation-for="Target" class="text-danger"></span>
+    </label>
+   </div>
+   <label class="field">Details
+    <textarea asp-for="Description" rows="4" maxlength="1000"></textarea>
+    <span asp-validation-for="Description" class="text-danger"></span>
+   </label>
+   <button class="btn btn-primary" type="submit">Submit complaint</button>
+  </form>
+ </section>
+ <section class="card">
+  <div class="card-head"><h2>My submitted complaints</h2></div>
+  @if (Model.Complaints.Count == 0)
+  {
+   <p class="muted">You have not submitted any complaints.</p>
+  }
+  else
+  {
+   <div class="table-wrap">
+    <table class="table">
+     <thead><tr><th>Complaint</th><th>About</th><th>Submitted</th><th>Status</th><th>Admin response</th></tr></thead>
+     <tbody>
+      @foreach (var c in Model.Complaints)
+      {
+       <tr>
+        <td class="cell-main"><strong class="wrap-anywhere">@c.Subject</strong> <small class="muted nowrap">#@c.Id</small></td>
+        <td data-label="About" class="wrap-anywhere">@c.About</td>
+        <td data-label="Submitted" class="nowrap">@c.Date.ToString("d MMM yyyy, HH:mm")</td>
+        <td data-label="Status"><span class="badge @Model.BadgeClass(c.Status)">@c.Status</span></td>
+        <td data-label="Admin response" class="wrap-anywhere"><span class="@(c.Resolution is null ? "muted" : null)">@(c.Resolution ?? "No response yet")</span></td>
+       </tr>
+      }
+     </tbody>
+    </table>
+   </div>
+  }
+ </section>
+</div>

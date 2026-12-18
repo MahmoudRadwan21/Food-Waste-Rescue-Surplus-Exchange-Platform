@@ -1,0 +1,54 @@
+@page
+@model FoodWasteRescue.Web.Pages.Provider.NotificationsModel
+@{
+    ViewData["Title"] = "Notifications";
+    var unread = Model.Notifications.Count(x => !x.IsRead);
+}
+<div class="page-head">
+    <div>
+        <h1>Notifications</h1>
+        <p>New pickup requests, complaint updates and account news.</p>
+    </div>
+    @if (unread > 0)
+    {
+        <form method="post" asp-page-handler="MarkAllRead">
+            <button class="btn btn-ghost" type="submit">Mark all as read</button>
+        </form>
+    }
+</div>
+<section class="card">
+    @if (Model.Notifications.Count == 0)
+    {
+        <p class="muted">No notifications yet. New pickup requests and complaint updates will show up here.</p>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Message</th><th>Type</th><th>Date</th><th>Status</th><th aria-label="Actions"></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Notifications)
+                    {
+                        <tr>
+                            <td class="cell-main wrap-anywhere">@if (item.IsRead) { <span>@item.Message</span> } else { <strong>@item.Message</strong> }</td>
+                            <td data-label="Type">@item.Type</td>
+                            <td class="muted nowrap" data-label="Date">@item.Date.ToString("d MMM yyyy, HH:mm")</td>
+                            <td data-label="Status"><span class="@(item.IsRead ? "badge done" : "badge warn")">@(item.IsRead ? "Read" : "Unread")</span></td>
+                            <td class="@(item.IsRead ? null : "cell-actions")">
+                                @if (!item.IsRead)
+                                {
+                                    <form method="post" asp-page-handler="MarkRead">
+                                        <input type="hidden" name="notificationId" value="@item.Id" />
+                                        <button class="btn btn-ghost btn-sm" type="submit">Mark read</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

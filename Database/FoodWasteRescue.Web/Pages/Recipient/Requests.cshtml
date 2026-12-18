@@ -1,0 +1,49 @@
+@page
+@model RequestsModel
+@{ ViewData["Title"] = "My requests"; }
+<partial name="_RcptStyles" />
+
+<div class="page-head"><div><h1>My requests</h1><p>Track every pickup request you sent.</p></div></div>
+
+<section class="card">
+    @if (Model.Requests.Count == 0)
+    {
+        <p class="muted">You have not requested anything yet. <a href="/Recipient">Find food</a></p>
+    }
+    else
+    {
+        <div class="table-wrap flush">
+            <table class="table table-fixed">
+                <colgroup>
+                    <col style="width:20%" /><col style="width:18%" /><col style="width:14%" />
+                    <col style="width:24%" /><col style="width:14%" /><col style="width:10%" />
+                </colgroup>
+                <thead>
+                    <tr><th>Listing</th><th>Provider</th><th>Sent</th><th>Message</th><th>Status</th><th class="col-action">Action</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var r in Model.Requests)
+                {
+                    var tone = r.Status == "Accepted" ? "ok" : r.Status == "Pending" ? "warn" : "danger";
+                    <tr>
+                        <td class="cut" title="@r.Title"><strong>@r.Title</strong></td>
+                        <td class="cut" title="@r.Provider">@r.Provider</td>
+                        <td>@r.Date.ToString("dd MMM HH:mm")</td>
+                        <td class="cut" title="@r.Message">@(string.IsNullOrWhiteSpace(r.Message) ? "-" : r.Message)</td>
+                        <td><span class="badge dotted @tone">@r.Status</span></td>
+                        <td class="col-action">
+                            @if (r.Status == "Pending")
+                            {
+                                <form method="post" asp-page-handler="Cancel" style="margin:0">
+                                    <input type="hidden" name="requestId" value="@r.Id" />
+                                    <button class="btn btn-ghost" type="submit">Cancel</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

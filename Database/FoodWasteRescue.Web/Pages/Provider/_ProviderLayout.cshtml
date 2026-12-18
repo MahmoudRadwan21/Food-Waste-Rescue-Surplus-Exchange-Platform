@@ -1,0 +1,12 @@
+﻿@{
+    Layout = "_Layout";
+}
+<link rel="stylesheet" href="~/css/provider.css" asp-append-version="true" />
+<div class="pv">
+    @RenderBody()
+</div>
+@section Scripts {
+    <script src="~/js/provider-ui.js" asp-append-version="true"></script>
+    <script src="~/js/provider-calendar.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+}

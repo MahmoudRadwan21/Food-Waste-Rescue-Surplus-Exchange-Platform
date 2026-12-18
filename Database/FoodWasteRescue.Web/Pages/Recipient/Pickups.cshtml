@@ -1,0 +1,85 @@
+@page
+@model PickupsModel
+@{ ViewData["Title"] = "Pickup schedule"; }
+<partial name="_RcptStyles" />
+
+<div class="page-head"><div><h1>Pickup schedule</h1><p>Confirm what you collected, then rate it.</p></div></div>
+
+@if (Model.Pickups.Count == 0)
+{
+    <section class="card"><p class="muted">No pickups yet. They appear when a provider accepts your request.</p></section>
+}
+
+@foreach (var c in Model.Pickups)
+{
+    var tone = c.Status == "Completed" ? "ok" : c.Status == "Missed" ? "danger" : "warn";
+    var items = string.IsNullOrEmpty(c.Items) ? Array.Empty<string>() : c.Items.Split('|');
+    <section class="card fcard">
+        <div class="fcard-body">
+            <div class="fcard-top">
+                <div>
+                    <h2 class="fcard-title">@c.Title</h2>
+                    <div class="fcard-sub">
+                        <span class="avatar-sm">@(char.ToUpper(c.Provider[0]))</span>
+                        <strong>@c.Provider</strong>
+                    </div>
+                </div>
+                <span class="badge dotted @tone">@c.Status</span>
+            </div>
+
+            @if (items.Length > 0)
+            {
+                <div class="chips">@foreach (var it in items) { <span class="chip">@it</span> }</div>
+            }
+
+            <div class="meta-grid">
+                <div class="meta"><small>Pickup time</small><span>@PickupsModel.Window(c.Time, c.WindowEnd)</span></div>
+                <div class="meta"><small>Address</small><span>@c.Address</span></div>
+            </div>
+        </div>
+
+        <div class="fcard-foot">
+            @if (c.Status == "Scheduled" && !c.RecipientConfirmed)
+            {
+                <span class="muted">Collected your food? Let us know.</span>
+                <form method="post" asp-page-handler="Confirm">
+                    <input type="hidden" name="collectionId" value="@c.Id" />
+                    <button class="btn btn-primary" type="submit">I received it</button>
+                </form>
+            }
+            else if (c.Status == "Scheduled")
+            {
+                <span class="muted">You confirmed. Waiting for the provider to confirm.</span>
+            }
+            else if (c.Status == "Completed" && c.Rating is null)
+            {
+                <form method="post" asp-page-handler="Feedback" class="rate-form">
+                    <input type="hidden" name="collectionId" value="@c.Id" />
+                    <div class="rate-label">Rate this pickup
+                        <div class="star-input" role="radiogroup" aria-label="Rating">
+                            @for (var i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" name="rating" id="r@(c.Id)-@i" value="@i" required />
+                                <label for="r@(c.Id)-@i" title="@i / 5">★</label>
+                            }
+                        </div>
+                    </div>
+                    <input type="text" name="comment" maxlength="500" placeholder="Add a comment (optional)" />
+                    <button class="btn btn-primary" type="submit">Send feedback</button>
+                </form>
+            }
+            else if (c.Rating is not null)
+            {
+                <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap">
+                    <span class="rate-label" style="margin:0">Your rating</span>
+                    <partial name="_Stars" model="c.Rating" />
+                    @if (!string.IsNullOrWhiteSpace(c.Comment)) { <span class="muted">"@c.Comment"</span> }
+                </div>
+            }
+            else
+            {
+                <span class="muted">This pickup was missed.</span>
+            }
+        </div>
+    </section>
+}

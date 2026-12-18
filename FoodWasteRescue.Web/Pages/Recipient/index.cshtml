@@ -34,7 +34,7 @@
             </select>
         </label>
         <label>Pickup date
-            <input type="date" name="Date" value="@(Model.Date?.ToString("yyyy-MM-dd"))" />
+            <input type="datetime-local"" name="Date" value="@(Model.Date?.ToString("yyyy-MM-dd"))" />
         </label>
         <label>Min. quantity
             <input type="number" name="MinQty" min="0" step="any" value="@Model.MinQty" placeholder="e.g. 5" />

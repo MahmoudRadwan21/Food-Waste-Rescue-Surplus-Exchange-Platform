@@ -1,0 +1,113 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Find food"; }
+<partial name="_RcptStyles" />
+
+<div class="page-head">
+    <div>
+        <h1>Find food</h1>
+        <p>Available listings, ending soonest first. Narrow them down with the filters.</p>
+    </div>
+</div>
+
+<section class="card filter-card">
+    <form method="get" class="filters">
+        <label>Search
+            <input type="text" name="Search" value="@Model.Search" placeholder="Title, provider or area" />
+        </label>
+        <label>Category
+            <select name="CategoryId">
+                <option value="0">All categories</option>
+                @foreach (var c in Model.Categories)
+                {
+                    <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
+                }
+            </select>
+        </label>
+        <label>Location
+            <select name="Area">
+                <option value="">All areas</option>
+                @foreach (var a in Model.Areas)
+                {
+                    <option value="@a" selected="@(Model.Area == a)">@a</option>
+                }
+            </select>
+        </label>
+        <label>Pickup date
+            <input type="date" name="Date" value="@(Model.Date?.ToString("yyyy-MM-dd"))" />
+        </label>
+        <label>Min. quantity
+            <input type="number" name="MinQty" min="0" step="any" value="@Model.MinQty" placeholder="e.g. 5" />
+        </label>
+        <label>Unit
+            <select name="Unit">
+                <option value="">Any unit</option>
+                @foreach (var u in IndexModel.Units)
+                {
+                    <option value="@u" selected="@(Model.Unit == u)">@u</option>
+                }
+            </select>
+        </label>
+        <div class="filter-actions">
+            <button class="btn btn-primary" type="submit">Apply filters</button>
+            @if (Model.HasFilters)
+            {
+                <a class="btn btn-ghost" href="/Recipient">Reset</a>
+            }
+        </div>
+    </form>
+</section>
+
+<div class="result-bar">
+    <span><strong>@Model.Listings.Count</strong> @(Model.Listings.Count == 1 ? "listing" : "listings") found</span>
+</div>
+
+@if (Model.Listings.Count == 0)
+{
+    <section class="card"><p class="muted">No listings match right now. Try removing a filter.</p></section>
+}
+
+@foreach (var l in Model.Listings)
+{
+    var items = string.IsNullOrEmpty(l.Items) ? Array.Empty<string>() : l.Items.Split('|');
+    <section class="card fcard">
+        <div class="fcard-body">
+            <div class="fcard-top">
+                <div>
+                    <h2 class="fcard-title">@l.Title</h2>
+                    <div class="fcard-sub">
+                        <span class="avatar-sm">@(char.ToUpper(l.Provider[0]))</span>
+                        <div><strong>@l.Provider</strong><div class="muted">@l.Place</div></div>
+                    </div>
+                </div>
+                <span class="badge">@l.Storage</span>
+            </div>
+
+            @if (l.Description is not null) { <p class="muted" style="margin-top:14px">@l.Description</p> }
+            @if (items.Length > 0)
+            {
+                <div class="chips">@foreach (var it in items) { <span class="chip">@it</span> }</div>
+            }
+
+            <div class="meta-grid">
+                <div class="meta"><small>Pickup window</small><span>@IndexModel.Window(l.Start, l.End)</span></div>
+                <div class="meta"><small>Expires</small><span>@l.Expiry.ToString("dd MMM HH:mm")</span></div>
+            </div>
+        </div>
+
+        <div class="fcard-foot">
+            @if (l.MyStatus is not null)
+            {
+                <span><span class="badge warn dotted">@l.MyStatus</span> <a href="/Recipient/Requests">View my requests</a></span>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Request" class="req-form">
+                    <input type="hidden" name="listingId" value="@l.Id" />
+                    <input type="text" name="message" maxlength="500" placeholder="Message to the provider (optional)" />
+                    <button class="btn btn-primary" type="submit">Request pickup</button>
+                </form>
+            }
+        </div>
+    </section>
+}

@@ -1,0 +1,23 @@
+@page
+@model FoodWasteRescue.Web.Pages.Admin.Listings.IndexModel
+@{ ViewData["Title"] = "All listings"; }
+<div class="page-head"><div><h1>Listing monitoring</h1><p>Review food listings and remove inappropriate or invalid listings.</p></div></div>
+<section class="card">
+@if (Model.Listings.Count == 0) { <p class="muted">No listings found.</p> }
+else {
+<div class="table-wrap"><table class="table"><thead><tr><th>Listing</th><th>Provider</th><th>Status</th><th>Created / expiry</th><th>Requests</th><th>Admin action</th></tr></thead><tbody>
+@foreach (var l in Model.Listings) {
+<tr><td>#@l.Id — @l.Title @if (!string.IsNullOrWhiteSpace(l.RemovalReason)) { <p class="muted">Reason: @l.RemovalReason</p> }</td>
+<td>@l.Provider</td><td><span class="badge">@l.Status</span></td>
+<td>@l.Created.ToString("dd MMM yyyy")<br/>Expires: @l.Expiry.ToString("dd MMM yyyy HH:mm")</td><td>@l.Requests</td>
+<td>@if (l.Status == "Available" || l.Status == "Reserved") {
+<form method="post" asp-page-handler="Remove" style="display:grid;gap:6px;min-width:170px">
+<input type="hidden" name="listingId" value="@l.Id" />
+<input name="reason" maxlength="255" placeholder="Reason for removal" required />
+<button class="btn btn-ghost" type="submit">Remove listing</button>
+</form>
+} else { <span class="muted">No action</span> }</td></tr>
+}
+</tbody></table></div>
+}
+</section>
