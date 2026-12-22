@@ -17,7 +17,7 @@
         </label>
         <label>Category
             <select name="CategoryId" data-uic-select>
-                <option value="0">All categories</option>
+                <option value="0" data-placeholder>All categories</option>
                 @foreach (var c in Model.Categories)
                 {
                     <option value="@c.Id" selected="@(Model.CategoryId == c.Id)">@c.Name</option>
