@@ -151,13 +151,13 @@ input.uic-step-input::-webkit-inner-spin-button { -webkit-appearance: none; marg
 .uic-sel-menu {
   position: absolute; z-index: 2500; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px; list-style: none;
   background: var(--uic-surface); border: 1px solid var(--uic-border); border-radius: 14px;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, .5); max-height: 260px; overflow-y: auto;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, .5); max-height: 260px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted) 45%, transparent) transparent;
 }
 .uic-sel-menu[hidden] { display: none; }
 .uic-sel.uic-up .uic-sel-menu { top: auto; bottom: calc(100% + 6px); }
 .uic-sel-opt {
   display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 9px;
-  color: var(--uic-text); cursor: pointer; font-size: .92rem;
+  color: var(--uic-text); cursor: pointer; font-size: .92rem; font-weight: 500;
 }
 .uic-sel-opt.is-hl { background: var(--uic-amber-soft); }
 .uic-sel-opt.is-sel { background: var(--uic-amber-soft); color: var(--uic-amber-text); font-weight: 700; }

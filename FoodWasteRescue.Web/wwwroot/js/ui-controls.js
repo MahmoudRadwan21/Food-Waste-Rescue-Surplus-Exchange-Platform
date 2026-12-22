@@ -487,7 +487,7 @@
     function sync() {
       var o = sel.options[sel.selectedIndex];
       label.textContent = o ? o.text : '';
-      label.classList.toggle('is-placeholder', !o || o.value === '');
+      label.classList.toggle('is-placeholder', !o || o.value === '' || o.hasAttribute('data-placeholder'));
       items.forEach(function (li, i) { li.classList.toggle('is-sel', i === sel.selectedIndex); li.setAttribute('aria-selected', i === sel.selectedIndex); });
     }
     function setHl(i) {
@@ -529,6 +529,20 @@
         }
       }
     });
+    var uicOwnerLabel = sel.closest('label') || (sel.labels && sel.labels[0]);
+    if (uicOwnerLabel) {
+      uicOwnerLabel.addEventListener('mousedown', function (e) {
+        if (wrap.contains(e.target) || e.target.closest('button, a, input, select, textarea, .text-danger')) return;
+        e.preventDefault();
+      });
+      uicOwnerLabel.addEventListener('click', function (e) {
+        if (wrap.contains(e.target) || e.target.closest('button, a, input, select, textarea, .text-danger')) return;
+        e.preventDefault();
+        if (btn.disabled) return;
+        btn.focus();
+        isOpen() ? close() : open();
+      });
+    }
     sel.addEventListener('change', sync);
     if (sel.form) sel.form.addEventListener('reset', function () { setTimeout(sync, 0); });
     sync();
