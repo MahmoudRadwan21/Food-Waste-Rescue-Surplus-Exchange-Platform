@@ -38,7 +38,7 @@ public class IndexModel : PageModel
         if (Date is DateTime picked && picked.Date < DateTime.Today)
             Date = null;
 
-        Categories = _db.Query("SELECT category_id, category_name FROM Food_Category ORDER BY category_name",
+        Categories = _db.Query("SELECT category_id, category_name FROM Food_Category ORDER BY CASE WHEN category_name = N'Other' THEN 1 ELSE 0 END, category_name",
             r => (r.GetInt32(0), r.GetString(1)));
 
         Areas = _db.Query(@"
@@ -69,7 +69,7 @@ WHERE l.listing_status = 'Available'
   AND (@cat = 0 OR EXISTS (SELECT 1 FROM Listing_Food_Item i
                            WHERE i.listing_id = l.listing_id AND i.category_id = @cat))
   AND (@area = N'' OR loc.area = @area)
-  AND (@hasDate = 0 OR (l.pickup_window_start < DATEADD(DAY, 1, @date) AND l.pickup_window_end >= @date))
+  AND (@hasDate = 0 OR (l.pickup_window_start < DATEADD(DAY, 1, @dateDay) AND l.pickup_window_end >= @date))
   AND ((@minQty = 0 AND @unit = N'')
        OR EXISTS (SELECT 1 FROM Listing_Food_Item i
                   WHERE i.listing_id = l.listing_id AND i.quantity >= @minQty
@@ -90,7 +90,8 @@ ORDER BY l.pickup_window_end";
             new SqlParameter("@cat", CategoryId),
             new SqlParameter("@area", Area ?? ""),
             new SqlParameter("@hasDate", Date is null ? 0 : 1),
-            new SqlParameter("@date", SqlDbType.DateTime2) { Value = Date?.Date ?? DateTime.Today },
+            new SqlParameter("@dateDay", SqlDbType.DateTime2) { Value = Date?.Date ?? DateTime.Today },
+            new SqlParameter("@date", SqlDbType.DateTime2) { Value = Date ?? DateTime.Today },
             qty,
             new SqlParameter("@unit", unit));
     }
