@@ -20,6 +20,12 @@
     const radius = pitch / WHEEL_STEP;
     const lo = Math.max(0, Math.floor(pos) - 5);
     const hi = Math.min(list.length - 1, Math.ceil(pos) + 5);
+    for (let i = 0; i < list.length; i++) {
+      if (i < lo || i > hi) {
+        list[i].classList.remove('is-center');
+        if (!reduceMotion.matches) list[i].style.opacity = '0';
+      }
+    }
     for (let i = lo; i <= hi; i++) {
       const d = i - pos;
       const far = Math.abs(d);
@@ -81,6 +87,8 @@
   function enhance(input) {
     known.add(input);
     const withTime = input.type === 'datetime-local';
+    const clearable = input.hasAttribute('data-clearable');
+    const ownerLabel = input.closest('label') || (input.labels && input.labels[0]);
     const id = 'ui-date-' + (++counter);
     const name = accessibleName(input);
     let view = 0;
@@ -190,7 +198,9 @@
     }
 
     const todayBtn = h('button', { type: 'button', class: 'cal-link', text: 'Today' });
-    const foot = h('div', { class: 'cal-foot' }, todayBtn);
+    const clearBtn = clearable ? h('button', { type: 'button', class: 'cal-link cal-clear', text: 'Clear' }) : null;
+    const footLead = clearBtn ? h('div', { class: 'cal-foot-links' }, todayBtn, clearBtn) : todayBtn;
+    const foot = h('div', { class: 'cal-foot' }, footLead);
     const doneBtn = withTime ? h('button', { type: 'button', class: 'cal-done', text: 'Done' }) : null;
     if (withTime) foot.append(summary);
     if (doneBtn) foot.append(doneBtn);
@@ -243,6 +253,7 @@
       prev.disabled = lim.lo !== null && view - DAY < lim.lo;
       next.disabled = lim.hi !== null && Date.UTC(first.getUTCFullYear(), month + 1, 1) > lim.hi;
       todayBtn.disabled = !allowed(t, lim);
+      if (clearBtn) clearBtn.disabled = c === null;
 
       const usable = ms => {
         const d = new Date(ms);
@@ -448,12 +459,29 @@
       focusDayButton(ms);
     }
 
-    const api = { wrapper, close };
+    const api = { wrapper, label: ownerLabel, close };
 
     trigger.addEventListener('click', () => {
       if (pop.hidden) open();
       else close();
     });
+
+    if (ownerLabel) {
+      const fromLabelChrome = target =>
+        !wrapper.contains(target) &&
+        !target.closest('button, a, input, select, textarea, .text-danger, .field-validation-error');
+      ownerLabel.addEventListener('mousedown', event => {
+        if (!fromLabelChrome(event.target)) return;
+        event.preventDefault();
+      });
+      ownerLabel.addEventListener('click', event => {
+        if (!fromLabelChrome(event.target)) return;
+        event.preventDefault();
+        if (trigger.disabled) return;
+        trigger.focus();
+        if (pop.hidden) open(); else close();
+      });
+    }
 
     trigger.addEventListener('keydown', event => {
       if (event.key === 'ArrowDown' && pop.hidden) {
@@ -462,6 +490,14 @@
       } else if (event.key === 'Escape' && !pop.hidden) {
         event.preventDefault();
         event.stopPropagation();
+        close();
+      } else if (clearable && (event.key === 'Backspace' || event.key === 'Delete')) {
+        event.preventDefault();
+        if (input.value !== '') {
+          input.value = '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         close();
       }
     });
@@ -543,6 +579,17 @@
       });
     }
     todayBtn.addEventListener('click', () => pick(today()));
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        if (input.value !== '') {
+          input.value = '';
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        close();
+        trigger.focus();
+      });
+    }
 
     if (doneBtn) {
       doneBtn.addEventListener('click', () => {
@@ -584,12 +631,15 @@
     const inputs = Array.from(root.querySelectorAll(SELECTOR));
     if (root.matches(SELECTOR)) inputs.push(root);
     inputs.forEach(input => {
-      if (!known.has(input) && input.closest('.pv') && !input.hasAttribute('data-native')) enhance(input);
+      if (!known.has(input) && input.closest('.pv, .ff-cal-host') && !input.hasAttribute('data-native')) enhance(input);
     });
   }
 
   document.addEventListener('pointerdown', event => {
-    if (current && !current.wrapper.contains(event.target)) current.close();
+    if (!current || current.wrapper.contains(event.target)) return;
+    if (current.label && current.label.contains(event.target) &&
+        !event.target.closest('button, a, input, select, textarea, .text-danger, .field-validation-error')) return;
+    current.close();
   });
   let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {

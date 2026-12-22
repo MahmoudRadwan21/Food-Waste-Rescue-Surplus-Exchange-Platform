@@ -83,7 +83,8 @@
 
     function sync() {
       const option = select.selectedIndex >= 0 ? select.options[select.selectedIndex] : null;
-      const empty = !option || option.value === '';
+      const isPlaceholder = opt => !opt || opt.value === '' || opt.hasAttribute('data-placeholder');
+      const empty = isPlaceholder(option);
       const text = option ? option.text.trim() : '';
       valueEl.textContent = text || 'Choose';
       valueEl.classList.toggle('is-placeholder', empty);
@@ -109,7 +110,7 @@
         const li = document.createElement('li');
         li.id = id + '-o' + index;
         li.dataset.index = String(index);
-        li.className = 'ui-select-option' + (option.value === '' ? ' is-placeholder' : '');
+        li.className = 'ui-select-option' + ((option.value === '' || option.hasAttribute('data-placeholder')) ? ' is-placeholder' : '');
         li.setAttribute('role', 'option');
         li.setAttribute('aria-selected', String(index === select.selectedIndex));
         if (option.disabled) li.setAttribute('aria-disabled', 'true');
@@ -201,7 +202,25 @@
       setActive(found);
     }
 
-    const api = { wrapper, close };
+    const ownerLabel = select.closest('label') || (select.labels && select.labels[0]);
+    const api = { wrapper, label: ownerLabel, close };
+
+    if (ownerLabel) {
+      const fromLabelChrome = target =>
+        !wrapper.contains(target) &&
+        !target.closest('button, a, input, select, textarea, .text-danger, .field-validation-error');
+      ownerLabel.addEventListener('mousedown', event => {
+        if (!fromLabelChrome(event.target)) return;
+        event.preventDefault();
+      });
+      ownerLabel.addEventListener('click', event => {
+        if (!fromLabelChrome(event.target)) return;
+        event.preventDefault();
+        if (trigger.disabled) return;
+        trigger.focus();
+        if (menu.hidden) open(); else close();
+      });
+    }
 
     trigger.addEventListener('click', () => {
       trigger.focus();
@@ -304,7 +323,10 @@
   }
 
   document.addEventListener('pointerdown', event => {
-    if (current && !current.wrapper.contains(event.target)) current.close();
+    if (!current || current.wrapper.contains(event.target)) return;
+    if (current.label && current.label.contains(event.target) &&
+        !event.target.closest('button, a, input, select, textarea, .text-danger, .field-validation-error')) return;
+    current.close();
   });
   let lastWidth = window.innerWidth;
   window.addEventListener('resize', () => {

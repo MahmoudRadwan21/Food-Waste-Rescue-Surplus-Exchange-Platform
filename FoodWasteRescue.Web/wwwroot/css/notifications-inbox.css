@@ -1,0 +1,1752 @@
+/* ==========================================================================
+   Full-Page Notification Inbox - Unified Role-Calibrated Surfaces
+   Inherits --nb-* clean unread/hover/selected/semantic-tile tokens.
+   ========================================================================== */
+.nbox {
+    --nx-accent: var(--accent, #F5A524);
+    --nx-accent-ink: var(--accent-ink, #2B1A00);
+    --nx-accent-text: var(--accent-text, #A15D00);
+    --nx-accent-soft: var(--accent-soft, rgb(245 165 36 / .14));
+    --nx-accent-glow: var(--accent-glow, rgb(245 165 36 / .32));
+
+    --nx-surface: var(--surface, #FFFFFF);
+    --nx-surface-2: var(--surface-2, #F7FAF8);
+    --nx-border: var(--line, #DCE6DF);
+    --nx-border-strong: color-mix(in srgb, var(--muted, #5A6D66) 34%, var(--line, #DCE6DF));
+    --nx-text: var(--ink, #10201B);
+    --nx-text-2: color-mix(in srgb, var(--ink, #10201B) 76%, var(--muted, #5A6D66));
+    --nx-muted: var(--muted, #5A6D66);
+    --nx-shadow: var(--shadow-1, 0 1px 2px rgb(16 32 27 / .06), 0 6px 18px -6px rgb(16 32 27 / .08));
+
+    width: 100%;
+    display: grid;
+    gap: 18px;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Header */
+.nbox-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 14px 0 8px;
+}
+
+.nbox-hero h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3.4vw, 40px);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.12;
+    color: var(--nx-text);
+}
+
+.nbox-hero p {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--nx-muted);
+    max-width: 56ch;
+}
+
+.nbox-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* Header Buttons */
+.nbox-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    border: 1px solid var(--nx-border);
+    background: var(--nx-surface);
+    color: var(--nx-text);
+    font: 600 14px var(--font-body);
+    cursor: pointer;
+    transition: transform .14s, filter .18s, border-color .18s, background-color .18s;
+}
+
+.nbox-btn:hover:not(:disabled) { border-color: var(--nx-border-strong); background: var(--nb-hover); }
+.nbox-btn:active:not(:disabled) { transform: translateY(1px); }
+.nbox-btn:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+.nbox-btn--primary {
+    background: var(--nx-accent);
+    border-color: transparent;
+    color: var(--nx-accent-ink);
+    font-weight: 700;
+    box-shadow: 0 8px 20px -10px var(--nx-accent-glow);
+}
+
+.nbox-btn--primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    background: var(--nx-accent);
+    border-color: transparent;
+}
+
+.nbox-btn:disabled { opacity: .42; cursor: not-allowed; }
+
+.nbox-btn svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* KPI Cards */
+.nbox-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.nbox-stat {
+    padding: 20px 22px;
+    border-radius: 20px;
+    background: var(--nx-surface);
+    border: 1px solid var(--nx-border);
+    box-shadow: var(--nx-shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: border-color .18s;
+}
+
+.nbox-stat:hover { border-color: var(--nx-border-strong); }
+
+.nbox-stat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.nbox-stat-k {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--nx-muted);
+}
+
+/* Consistent semantic rounded-square KPI tiles */
+.nbox-stat-ic {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--nb-tint-soft);
+    color: var(--nb-accent-text);
+    flex: none;
+}
+
+[data-theme="dark"] .nbox-stat-ic { color: var(--nb-accent); }
+.nbox-stat-ic--green { background: var(--nb-ic-accepted-bg); color: var(--nb-c-accepted); }
+.nbox-stat-ic--amber { background: var(--nb-ic-complaint-bg); color: var(--nb-c-complaint); }
+.nbox-stat--accent .nbox-stat-ic { background: var(--nb-tint-soft); color: var(--nb-accent-text); }
+[data-theme="dark"] .nbox-stat--accent .nbox-stat-ic { color: var(--nb-accent); }
+
+.nbox-stat-ic svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.nbox-stat-v {
+    margin-top: 2px;
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -.03em;
+    color: var(--nx-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.nbox-stat-sub {
+    margin-top: 4px;
+    font-size: 12.75px;
+    color: var(--nx-muted);
+}
+
+/* Main Inbox Card */
+.nbox-card {
+    border-radius: 20px;
+    background: var(--nb-panel-bg);
+    border: 1px solid var(--nx-border);
+    box-shadow: var(--nx-shadow);
+    overflow: hidden;
+}
+
+.nbox-bar {
+    padding: 16px 22px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 16px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--nx-border);
+    background: var(--nb-panel-head);
+}
+
+.nbox-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-width: 0;
+}
+
+.nbox-check-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.nbox-check {
+    appearance: none;
+    -webkit-appearance: none;
+    box-sizing: border-box;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border-radius: 6px;
+    border: 1.5px solid var(--nx-border-strong);
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color .14s, border-color .14s;
+}
+
+.nbox-check:hover { border-color: var(--nx-accent); }
+.nbox-check:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+.nbox-check:checked,
+.nbox-check:indeterminate {
+    background: var(--nx-accent);
+    border-color: var(--nx-accent);
+}
+
+.nbox-check:checked::after {
+    content: "";
+    width: 9px;
+    height: 5px;
+    border-left: 2px solid var(--nx-accent-ink);
+    border-bottom: 2px solid var(--nx-accent-ink);
+    transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.nbox-check:indeterminate::after {
+    content: "";
+    width: 8px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--nx-accent-ink);
+}
+
+/* Filter Buttons matching My Listings */
+.nbox-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+.nbox-tab {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--nx-border);
+    background: var(--nb-panel-bg);
+    color: var(--nx-text-2);
+    font: 600 13px/1 var(--font-body);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color .15s, background-color .15s, color .15s;
+}
+
+.nbox-tab:hover {
+    color: var(--nx-text);
+    border-color: var(--nx-border-strong);
+    background: var(--nb-hover);
+}
+
+.nbox-tab.is-active {
+    background: var(--nx-accent);
+    border-color: transparent;
+    color: var(--nx-accent-ink);
+    font-weight: 700;
+}
+
+.nbox-tab .nb-tab-dot { border-radius: 6px; }
+
+.nbox-tab.is-active .nb-tab-dot {
+    background: rgb(0 0 0 / .16);
+    color: var(--nx-accent-ink);
+}
+
+.nbox-tab:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+.nbox-bar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 260px;
+    justify-content: flex-end;
+    min-width: 220px;
+}
+
+.nbox-search {
+    position: relative;
+    flex: 1 1 200px;
+    max-width: 300px;
+    min-width: 0;
+}
+
+.nbox-search svg {
+    position: absolute;
+    left: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 15px;
+    height: 15px;
+    fill: none;
+    stroke: var(--nx-muted);
+    stroke-width: 2;
+    pointer-events: none;
+}
+
+.nbox .nbox-search input[type="text"],
+.nbox .nbox-search input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px 0 37px;
+    border-radius: 12px;
+    border: 1px solid var(--nx-border);
+    background: var(--nb-panel-bg);
+    color: var(--nx-text);
+    font: 500 13.5px var(--font-body);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.nbox .nbox-search input[type="text"]::placeholder { color: var(--nx-muted); }
+
+.nbox .nbox-search input[type="text"]:focus {
+    border-color: var(--nb-tint-border);
+    box-shadow: 0 0 0 3px var(--nb-tint-soft);
+}
+
+.nbox-sort {
+    height: 40px;
+    padding: 0 15px;
+    border-radius: 12px;
+    border: 1px solid var(--nx-border);
+    background: var(--nb-panel-bg);
+    color: var(--nx-text);
+    font: 600 13px/1 var(--font-body);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color .15s, background-color .15s;
+}
+
+.nbox-sort:hover {
+    border-color: var(--nx-border-strong);
+    background: var(--nb-hover);
+}
+
+.nbox-sort:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+.nbox-group {
+    padding: 8px 22px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--nx-muted);
+    background: var(--nb-panel-head);
+    border-bottom: 1px solid var(--nx-border);
+}
+
+.nbox-group.is-pinned-group { color: var(--nx-text-2); }
+
+/* Rows - Unified clean role-tinted unread surface + crisp 3px accent rail */
+.nbox-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 28px 38px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--nx-border);
+    background: var(--nb-panel-bg);
+    transition: background-color .14s;
+}
+
+.nbox-row .nb-ic {
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 11px;
+    margin-top: 0;
+}
+
+.nbox-row .nb-ic svg { width: 17px; height: 17px; }
+
+.nbox-row:last-child { border-bottom: 0; }
+.nbox-row:hover { background: var(--nb-hover); }
+
+.nbox-row.is-unread {
+    background: var(--nb-unread-wash);
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+
+.nbox-row.is-unread:hover { background: var(--nb-unread-hover); }
+
+.nbox-row:not(.is-unread) .nb-ic { opacity: .72; }
+.nbox-row:not(.is-unread) .nbox-row-type { font-weight: 600; color: var(--nx-text-2); }
+.nbox-row:not(.is-unread) .nbox-row-msg { color: var(--nx-muted); }
+.nbox-row:hover .nb-ic { opacity: 1; }
+
+.nbox-row.is-selected {
+    background: var(--nb-selected);
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+
+.nbox-row-main { min-width: 0; cursor: pointer; }
+
+.nbox-row-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+
+.nbox-row-top .nb-unread-dot { display: none; }
+
+.nbox-row-type {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--nx-text);
+    letter-spacing: -.01em;
+}
+
+.nbox-row-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 10.75px;
+    font-weight: 700;
+    background: var(--nb-tint-soft);
+    color: var(--nb-accent-text);
+}
+
+[data-theme="dark"] .nbox-row-pill { color: var(--nb-accent); }
+.nbox-row-pill svg { width: 10px; height: 10px; fill: currentColor; }
+
+.nbox-row-time {
+    font-size: 12px;
+    color: var(--nx-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.nbox-row-msg {
+    margin: 0;
+    font-size: 13.75px;
+    line-height: 1.5;
+    color: var(--nx-text-2);
+    overflow-wrap: anywhere;
+}
+
+.nbox-row.is-unread .nbox-row-msg { color: var(--nx-text); }
+[data-theme="dark"] .nbox-row.is-unread .nbox-row-msg { color: #DCEBE6; }
+
+.nbox-row-msg mark {
+    background: var(--nb-tint-soft);
+    color: var(--nb-accent-text);
+    border-radius: 4px;
+    padding: 0 2px;
+    font-weight: 700;
+}
+[data-theme="dark"] .nbox-row-msg mark { color: var(--nb-accent); }
+
+/* Row Action Buttons */
+.nbox-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nbox-ic-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid var(--nx-border);
+    background: var(--nb-panel-bg);
+    color: var(--nx-text);
+    font: 600 12.5px/1 var(--font-body);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: border-color .14s, background-color .14s, color .14s, transform .12s;
+}
+
+.nbox-ic-btn:hover {
+    border-color: var(--nx-border-strong);
+    color: var(--nx-text);
+    background: var(--nb-hover);
+}
+
+.nbox-ic-btn:active { transform: translateY(1px); }
+.nbox-ic-btn:focus-visible { outline: 2px solid var(--nx-accent); outline-offset: 2px; }
+
+.nbox-ic-btn.is-pinned {
+    color: var(--nb-accent-text);
+    border-color: var(--nb-tint-border);
+    background: var(--nb-tint-soft);
+}
+[data-theme="dark"] .nbox-ic-btn.is-pinned { color: var(--nb-accent); }
+.nbox-ic-btn.is-pinned svg { fill: currentColor; }
+
+.nbox-ic-btn.is-danger {
+    width: 34px;
+    padding: 0;
+    background: var(--nb-danger-solid);
+    border-color: transparent;
+    color: #FFFFFF;
+}
+
+.nbox-ic-btn.is-danger:hover {
+    background: var(--nb-danger-solid-hover);
+    border-color: transparent;
+    color: #FFFFFF;
+}
+
+.nbox-ic-btn svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Floating Bulk Action Bar */
+.nbox-bulk {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 14px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1100;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    max-width: calc(100vw - 28px);
+    padding: 7px 9px 7px 15px;
+    border-radius: 14px;
+    background: #0D1F1B;
+    color: #DCEAE4;
+    border: 1px solid rgb(255 255 255 / .12);
+    box-shadow: 0 22px 48px -12px rgb(0 0 0 / .58);
+    transition: opacity .18s ease, transform .22s var(--ease, cubic-bezier(.2, .8, .2, 1));
+}
+
+.nbox-bulk.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, 0);
+}
+
+.nbox-bulk-count {
+    font-size: 13px;
+    font-weight: 700;
+    color: #F2F7F5;
+    padding: 0 12px 0 0;
+    margin-right: 2px;
+    border-right: 1px solid rgb(255 255 255 / .12);
+    font-variant-numeric: tabular-nums;
+}
+
+.nbox-bulk button {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 0;
+    background: transparent;
+    color: #DCEAE4;
+    font: 600 12.75px/1 var(--font-body);
+    cursor: pointer;
+    transition: background-color .14s, color .14s;
+}
+
+.nbox-bulk button:hover {
+    background: rgb(255 255 255 / .09);
+    color: #FFFFFF;
+}
+
+.nbox-bulk button.is-danger {
+    background: var(--nb-danger-solid);
+    color: #FFFFFF;
+    font-weight: 700;
+}
+
+.nbox-bulk button.is-danger:hover {
+    background: var(--nb-danger-solid-hover);
+    color: #FFFFFF;
+}
+
+.nbox-bulk button[data-bulk-act="clear"] { color: #8CA59D; }
+.nbox-bulk button[data-bulk-act="clear"]:hover { color: #F2F7F5; background: rgb(255 255 255 / .07); }
+
+@media (max-width: 760px) {
+    .nbox-stats { grid-template-columns: 1fr; }
+    .nbox-bar { padding: 14px 16px; }
+    .nbox-bar-right { min-width: 0; width: 100%; }
+    .nbox-search { max-width: none; }
+    .nbox-row { grid-template-columns: 24px 38px minmax(0, 1fr); padding: 14px 16px; }
+    .nbox-row-actions { grid-column: 1 / -1; justify-content: flex-end; flex-wrap: wrap; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nbox-btn,
+    .nbox-stat,
+    .nbox-tab,
+    .nbox-sort,
+    .nbox-row,
+    .nbox-ic-btn,
+    .nbox-bulk { transition: none !important; }
+}
+
+/* === FWR-POLISH-V3-START === */
+/* Remove AI-cliché colored corner icon boxes from KPI cards (clean bare monoline icons) */
+.nbox-stat-ic,
+.nbox-stat-ic--green,
+.nbox-stat-ic--amber,
+.nbox-stat--accent .nbox-stat-ic {
+    width: auto;
+    height: auto;
+    padding: 2px;
+    border-radius: 0;
+    background: transparent !important;
+    border: 0 !important;
+    color: var(--nx-muted);
+    opacity: .72;
+    transition: opacity .15s, color .15s;
+}
+
+.nbox-stat:hover .nbox-stat-ic {
+    opacity: 1;
+}
+
+.nbox-stat--accent .nbox-stat-ic {
+    color: var(--nb-rail, var(--nx-accent-text));
+    opacity: .95;
+}
+
+[data-theme="dark"] .nbox-stat--accent .nbox-stat-ic {
+    color: var(--nx-accent);
+}
+
+.nbox-stat-ic svg {
+    width: 18px;
+    height: 18px;
+    stroke-width: 1.75;
+}
+
+/* Match Full Inbox row contrast to Bell popover (crisp white unread vs recessed read) */
+.nbox-group {
+    background: #E8EEEC;
+    color: #4D625B;
+}
+
+[data-theme="dark"] .nbox-group {
+    background: #091714;
+    color: var(--nx-muted);
+}
+
+.nbox-row {
+    background: var(--nb-row-read);
+    border-bottom-color: #DCE5E0;
+}
+
+[data-theme="dark"] .nbox-row {
+    border-bottom-color: rgb(255 255 255 / .07);
+}
+
+.nbox-row:hover {
+    background: var(--nb-row-read-hover);
+}
+
+.nbox-row.is-unread {
+    background: var(--nb-unread-wash);
+    box-shadow: inset 3.5px 0 0 var(--nb-rail);
+}
+
+.nbox-row.is-unread:hover {
+    background: var(--nb-unread-hover);
+}
+
+.nbox-row.is-unread .nbox-row-type { color: #0B1915; font-weight: 700; }
+.nbox-row.is-unread .nbox-row-msg  { color: #2B3F38; }
+
+[data-theme="dark"] .nbox-row.is-unread .nbox-row-type { color: #F4F9F7; }
+[data-theme="dark"] .nbox-row.is-unread .nbox-row-msg  { color: #D2E4DE; }
+
+.nbox-row:not(.is-unread) .nbox-row-type { color: #4A5E57; font-weight: 500; }
+.nbox-row:not(.is-unread) .nbox-row-msg  { color: #647871; }
+.nbox-row:not(.is-unread) .nb-ic {
+    opacity: .56;
+    background: transparent;
+    border-color: var(--nx-border);
+}
+
+[data-theme="dark"] .nbox-row:not(.is-unread) .nbox-row-type { color: #9DB5AD; font-weight: 500; }
+[data-theme="dark"] .nbox-row:not(.is-unread) .nbox-row-msg  { color: #768F87; }
+
+.nbox-row:hover .nb-ic { opacity: 1; }
+/* === FWR-POLISH-V3-END === */
+
+/* === FWR-POLISH-V4-START === */
+/* 1) Pure typography KPI cards (zero corner icons or boxes)
+   2) My Listings 2-row filter bar: full-width Search + action btn on Row 1,
+      Select-all + filter pills directly underneath on Row 2
+   3) Bare thin outline row icons (no square box or border) */
+
+.nbox-stat-ic {
+    display: none !important;
+}
+
+/* 2-row stacked bar matching My Listings exactly (grid avoids flex-basis height trap) */
+.nbox-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 22px;
+    background: var(--nb-panel-bg);
+    border-bottom: 1px solid var(--nx-border);
+}
+
+.nbox-bar-right {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    flex: none;
+    justify-content: flex-start;
+}
+
+.nbox-search {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+}
+
+.nbox .nbox-search input[type="text"],
+.nbox .nbox-search input {
+    height: 42px;
+    min-height: 42px;
+    border-radius: 12px;
+    background: var(--nx-surface-2);
+    border: 1px solid var(--nx-border);
+    font-size: 13.75px;
+}
+
+[data-theme="dark"] .nbox .nbox-search input[type="text"],
+[data-theme="dark"] .nbox .nbox-search input {
+    background: var(--nb-panel-head);
+}
+
+.nbox-sort {
+    flex: 0 0 auto;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: var(--nb-panel-bg);
+    border: 1px solid var(--nx-border);
+    font-weight: 700;
+}
+
+.nbox-bar-left {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    width: 100%;
+    min-width: 0;
+}
+
+.nbox-bar-left .nbox-check-wrap {
+    width: auto;
+    height: 26px;
+    padding-right: 12px;
+    margin-right: 2px;
+    border-right: 1px solid var(--nx-border);
+    border-radius: 0;
+}
+
+.nbox-tabs {
+    gap: 8px;
+}
+
+.nbox-tab {
+    height: 35px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+/* Bare thin outline row icons (matches minimal aesthetic without boxed clutter) */
+.nbox-row {
+    grid-template-columns: 28px 22px minmax(0, 1fr) auto;
+    gap: 13px;
+}
+
+.nbox-row .nb-ic,
+.nbox-row .nb-ic--received,
+.nbox-row .nb-ic--accepted,
+.nbox-row .nb-ic--rejected,
+.nbox-row .nb-ic--approved,
+.nbox-row .nb-ic--complaint,
+.nbox-row .nb-ic--default {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    padding: 0;
+    margin-top: 0;
+}
+
+.nbox-row .nb-ic svg {
+    width: 17.5px;
+    height: 17.5px;
+    stroke-width: 1.85;
+}
+
+.nbox-row:not(.is-unread) .nb-ic {
+    opacity: .45;
+    border: 0 !important;
+    background: transparent !important;
+}
+
+.nbox-row:hover .nb-ic {
+    opacity: 1;
+}
+
+@media (max-width: 760px) {
+    .nbox-bar { padding: 14px 16px; }
+    .nbox-row {
+        grid-template-columns: 24px 22px minmax(0, 1fr);
+        gap: 12px;
+    }
+    .nbox-row-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 460px) {
+    .nbox-bar-right { flex-wrap: wrap; }
+    .nbox-sort { width: 100%; }
+}
+/* === FWR-POLISH-V4-END === */
+
+/* === FWR-POLISH-V5-START === */
+/* Full 1:1 visual parity with My listings:
+   1) Drop tall empty KPI cards -> rows sit right under search/filter card
+   2) Unified var(--surface) card, bar, header, and rows
+   3) Search input matches "Search by title or location" (no icon, lifted surface)
+   4) 12px filter buttons with active glow + inline "(7)" count (no inner box)
+   5) Sentence-case "Earlier" / "This week" header on card surface
+   6) Capsule 999px status pills matching "Expired" / "Collected"
+   7) Calm resting Delete button matching My listings (solid #BA2542 on hover) */
+
+/* 1) Hide 3 giant empty KPI cards so Notifications matches My listings layout */
+.nbox-stats {
+    display: none !important;
+}
+
+.nbox {
+    gap: 16px;
+}
+
+.nbox-hero {
+    margin: 14px 0 4px;
+}
+
+/* Primary hero button glow & crisp match to "Add a listing" */
+.nbox-btn,
+.nbox-btn--primary {
+    height: 42px;
+    border-radius: 12px;
+}
+
+.nbox-btn--primary {
+    box-shadow: 0 8px 22px -8px var(--nx-accent-glow);
+}
+
+/* 2) Main card uses exact native var(--surface) & var(--line) */
+.nbox-card {
+    border-radius: 20px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--line, #DCE6DF);
+}
+
+.nbox-bar {
+    padding: 20px 24px 16px;
+    gap: 14px;
+    background: var(--surface, #FFFFFF);
+    border-bottom: 1px solid var(--line, #DCE6DF);
+}
+
+[data-theme="dark"] .nbox-card,
+[data-theme="dark"] .nbox-bar {
+    background: var(--surface, #0E1F1A);
+    border-color: var(--line, rgb(255 255 255 / .09));
+}
+
+/* 3) Search input matches "Search by title or location" (no magnifier icon, slightly lifted) */
+.nbox-search svg {
+    display: none !important;
+}
+
+.nbox .nbox-search input[type="text"],
+.nbox .nbox-search input {
+    height: 42px;
+    min-height: 42px;
+    padding: 0 16px;
+    border-radius: 12px;
+    background: var(--surface-2, #F6FAF7);
+    border: 1px solid color-mix(in srgb, var(--line, #DCE6DF) 65%, var(--muted, #5A6D66) 35%);
+    color: var(--ink, #10201B);
+    font-size: 13.75px;
+}
+
+[data-theme="dark"] .nbox .nbox-search input[type="text"],
+[data-theme="dark"] .nbox .nbox-search input {
+    background: color-mix(in srgb, var(--surface, #0E1F1A) 93%, #FFFFFF 7%);
+    border-color: color-mix(in srgb, var(--line, rgb(255 255 255 / .09)) 65%, #FFFFFF 14%);
+    color: #F2F7F5;
+}
+
+.nbox .nbox-search input[type="text"]::placeholder {
+    color: var(--muted, #5A6D66);
+}
+
+.nbox-sort {
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 12px;
+    background: transparent;
+    border: 1px solid var(--line, #DCE6DF);
+    color: var(--ink, #10201B);
+    font-size: 13.25px;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .nbox-sort {
+    background: transparent;
+    border-color: var(--line, rgb(255 255 255 / .09));
+    color: #F2F7F5;
+}
+
+/* 4) Filter buttons matching My listings "All (26)", "Collected (14)", etc. */
+.nbox-bar-left .nbox-check-wrap {
+    padding-right: 12px;
+    margin-right: 2px;
+    border-right: 1px solid var(--line, #DCE6DF);
+}
+
+.nbox-tabs {
+    gap: 8px;
+}
+
+.nbox-tab {
+    height: 36px;
+    padding: 0 15px;
+    border-radius: 12px;
+    border: 1px solid var(--line, #DCE6DF);
+    background: transparent;
+    color: var(--ink, #10201B);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+[data-theme="dark"] .nbox-tab {
+    background: transparent;
+    border-color: var(--line, rgb(255 255 255 / .09));
+    color: #E7F0EC;
+}
+
+.nbox-tab:hover {
+    background: rgb(255 255 255 / .04);
+    border-color: var(--nx-border-strong);
+}
+
+.nbox-tab.is-active {
+    background: var(--nx-accent);
+    border-color: transparent;
+    color: var(--nx-accent-ink);
+    font-weight: 700;
+    box-shadow: 0 6px 20px -6px var(--nx-accent-glow);
+}
+
+/* Remove nested square box around count -> inline "(7)" matching My listings */
+.nbox-tab .nb-tab-dot {
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    margin-left: -1px;
+    border-radius: 0;
+    background: transparent !important;
+    color: inherit !important;
+    font-size: inherit;
+    font-weight: 600;
+    line-height: inherit;
+    opacity: .85;
+}
+.nbox-tab .nb-tab-dot::before { content: "("; }
+.nbox-tab .nb-tab-dot::after  { content: ")"; }
+
+.nbox-tab.is-active .nb-tab-dot {
+    background: transparent !important;
+    color: var(--nx-accent-ink) !important;
+    opacity: .9;
+}
+
+/* 5) Group header styled like My listings table header (sentence case, same surface) */
+.nbox-group {
+    display: block;
+    padding: 12px 24px 10px;
+    font-size: 12.25px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: var(--muted, #5A6D66);
+    background: var(--surface, #FFFFFF);
+    border-bottom: 1px solid var(--line, #DCE6DF);
+}
+
+.nbox-group::first-letter {
+    text-transform: uppercase;
+}
+
+[data-theme="dark"] .nbox-group {
+    background: var(--surface, #0E1F1A);
+    color: var(--muted, #7F9890);
+    border-bottom-color: var(--line, rgb(255 255 255 / .09));
+}
+
+/* 6) Rows: Light mode keeps clear #FFFFFF vs #EEF3F0; Dark mode stays serene like My listings */
+.nbox-row {
+    padding: 16px 24px;
+    border-bottom: 1px solid #DCE5E0;
+}
+
+.nbox-row.is-unread {
+    background: #FFFFFF;
+    box-shadow: inset 2.5px 0 0 var(--nb-rail);
+}
+
+.nbox-row.is-unread .nbox-row-type { color: #0B1915; font-weight: 700; }
+.nbox-row.is-unread .nbox-row-msg  { color: #4A5F57; font-weight: 400; }
+
+[data-theme="dark"] .nbox-row {
+    background: var(--surface, #0E1F1A);
+    border-bottom-color: var(--line, rgb(255 255 255 / .08));
+}
+
+[data-theme="dark"] .nbox-row:hover {
+    background: rgb(255 255 255 / .026);
+}
+
+[data-theme="dark"] .nbox-row.is-unread {
+    background: color-mix(in srgb, var(--surface, #0E1F1A) 95.5%, #FFFFFF 4.5%);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--nb-rail) 65%, transparent);
+}
+
+[data-theme="dark"] .nbox-row.is-unread:hover {
+    background: color-mix(in srgb, var(--surface, #0E1F1A) 93%, #FFFFFF 7%);
+}
+
+[data-theme="dark"] .nbox-row.is-unread .nbox-row-type {
+    color: #F2F7F5;
+    font-weight: 700;
+}
+
+[data-theme="dark"] .nbox-row.is-unread .nbox-row-msg {
+    color: #96ACA4;
+    font-weight: 400;
+}
+
+[data-theme="dark"] .nbox-row.is-selected {
+    background: color-mix(in srgb, var(--nx-accent) 10%, var(--surface, #0E1F1A));
+}
+
+/* Status capsule matching My listings "Expired" / "Collected" (999px full pill) */
+.nbox-row-pill {
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: color-mix(in srgb, var(--nb-rail) 10%, #FFFFFF);
+    border: 1px solid color-mix(in srgb, var(--nb-rail) 28%, transparent);
+    color: var(--nb-rail);
+}
+
+[data-theme="dark"] .nbox-row-pill {
+    background: color-mix(in srgb, var(--nx-accent) 11%, transparent);
+    border: 1px solid color-mix(in srgb, var(--nx-accent) 28%, transparent);
+    color: var(--nx-accent);
+}
+
+/* 7) Row action buttons matching My listings [View] [Delete] (12px radius, Delete quiet at rest!) */
+.nbox-ic-btn {
+    height: 33px;
+    min-width: 34px;
+    padding: 0 13px;
+    border-radius: 12px;
+    border: 1px solid var(--line, #DCE6DF);
+    background: transparent;
+    color: var(--ink, #10201B);
+    font-size: 12.75px;
+    font-weight: 600;
+}
+
+[data-theme="dark"] .nbox-ic-btn {
+    background: transparent;
+    border-color: var(--line, rgb(255 255 255 / .11));
+    color: #EAF2EE;
+}
+
+.nbox-ic-btn:hover {
+    background: rgb(255 255 255 / .05);
+    border-color: var(--nx-border-strong);
+}
+
+/* Delete button: calm outlined at rest like My listings table, solid crimson #BA2542 on hover */
+.nbox-ic-btn.is-danger {
+    width: 34px;
+    padding: 0;
+    border-radius: 12px;
+    background: transparent;
+    border: 1px solid var(--line, #DCE6DF);
+    color: var(--muted, #5A6D66);
+}
+
+[data-theme="dark"] .nbox-ic-btn.is-danger {
+    background: transparent;
+    border-color: var(--line, rgb(255 255 255 / .11));
+    color: #8CA29A;
+}
+
+.nbox-ic-btn.is-danger:hover {
+    background: var(--nb-danger-solid, #BA2542);
+    border-color: transparent;
+    color: #FFFFFF;
+}
+
+@media (max-width: 760px) {
+    .nbox-bar { padding: 14px 16px; }
+    .nbox-group { padding: 10px 16px 8px; }
+    .nbox-row { padding: 14px 16px; }
+}
+/* === FWR-POLISH-V5-END === */
+
+/* === FWR-RESTORE-STATS-START === */
+/* Bring back the 3 KPI cards (Total / Unread / Pinned) unified with var(--surface)
+   while keeping all V5 search bar, filter pills, group header, and row updates. */
+
+.nbox {
+    gap: 18px;
+}
+
+.nbox-hero {
+    margin: 14px 0 8px;
+}
+
+.nbox-stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.nbox-stat {
+    border-radius: 20px;
+    background: var(--surface, #FFFFFF);
+    border: 1px solid var(--line, #DCE6DF);
+}
+
+[data-theme="dark"] .nbox-stat {
+    background: var(--surface, #0E1F1A);
+    border-color: var(--line, rgb(255 255 255 / .09));
+}
+
+@media (max-width: 760px) {
+    .nbox-stats {
+        grid-template-columns: 1fr;
+    }
+}
+/* === FWR-RESTORE-STATS-END === */
+
+/* === FWR-POLISH-V6-START === */
+/* Match My listings exact visual weight:
+   - Deep forest search bar (no washed-out gray mix) + thin regular placeholder
+   - Compact pill-proportioned filter tabs & tighter Sort button
+   - Single seamless card surface (no extra divider line above "Earlier")
+   - Crisp border-only "Unread" capsule (no olive fill on dark green) */
+
+.nbox-bar {
+    padding: 18px 20px 10px;
+    gap: 12px;
+    border-bottom: 0 !important;
+}
+
+.nbox-bar-right {
+    gap: 8px;
+}
+
+/* Search input: dark forest match + calm thin border + regular-weight placeholder */
+.nbox .nbox-search input[type="text"],
+.nbox .nbox-search input {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 400;
+    background: var(--surface-2, #F4F8F3);
+    border: 1px solid var(--line, #D7E2DC);
+    color: var(--ink, #10201B);
+    box-shadow: none;
+}
+
+.nbox .nbox-search input[type="text"]::placeholder,
+.nbox .nbox-search input::placeholder {
+    font-weight: 400;
+    color: var(--muted, #5A6D66);
+    opacity: 1;
+}
+
+[data-theme="dark"] .nbox .nbox-search input[type="text"],
+[data-theme="dark"] .nbox .nbox-search input {
+    background: rgb(255 255 255 / .02);
+    border: 1px solid rgb(255 255 255 / .12);
+    color: #ECF3F0;
+}
+
+[data-theme="dark"] .nbox .nbox-search input[type="text"]::placeholder,
+[data-theme="dark"] .nbox .nbox-search input::placeholder {
+    font-weight: 400;
+    color: var(--muted, #7D948C);
+    opacity: 1;
+}
+
+[data-theme="dark"] .nbox .nbox-search input[type="text"]:focus,
+[data-theme="dark"] .nbox .nbox-search input:focus {
+    background: rgb(255 255 255 / .035);
+    border-color: rgb(255 255 255 / .24);
+    box-shadow: none;
+}
+
+/* Sort button matched tightly to My listings "Search" button */
+.nbox-sort {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid var(--line, #D7E2DC);
+    background: transparent;
+}
+
+[data-theme="dark"] .nbox-sort {
+    border: 1px solid rgb(255 255 255 / .12);
+    background: transparent;
+    color: #ECF3F0;
+}
+
+[data-theme="dark"] .nbox-sort:hover {
+    background: rgb(255 255 255 / .04);
+    border-color: rgb(255 255 255 / .22);
+}
+
+/* Filter tabs: compact pill proportions matching All (26) / Collected (14) */
+.nbox-bar-left {
+    gap: 8px;
+}
+
+.nbox-bar-left .nbox-check-wrap {
+    height: 20px;
+    padding-right: 10px;
+    margin-right: 2px;
+    border-right: 1px solid var(--line, #D7E2DC);
+}
+
+[data-theme="dark"] .nbox-bar-left .nbox-check-wrap {
+    border-right-color: rgb(255 255 255 / .11);
+}
+
+.nbox-tabs {
+    gap: 6px;
+}
+
+.nbox-tab {
+    height: 31px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--line, #D7E2DC);
+    background: transparent;
+}
+
+[data-theme="dark"] .nbox-tab {
+    border: 1px solid rgb(255 255 255 / .10);
+    background: transparent;
+    color: #E7F0EC;
+}
+
+.nbox-tab:hover {
+    background: rgb(255 255 255 / .04);
+    border-color: rgb(255 255 255 / .20);
+}
+
+.nbox-tab.is-active {
+    background: var(--nx-accent);
+    border-color: transparent;
+    color: var(--nx-accent-ink);
+    font-weight: 700;
+    box-shadow: 0 4px 14px -4px var(--nx-accent-glow);
+}
+
+/* Seamless card: remove divider line above "Earlier", keep clean padding alignment */
+.nbox-group {
+    padding: 10px 20px 10px;
+    border-top: 0 !important;
+    border-bottom: 1px solid var(--line, #D7E2DC);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+[data-theme="dark"] .nbox-group {
+    border-bottom-color: rgb(255 255 255 / .08);
+    color: #7D948C;
+}
+
+/* Align rows & buttons cleanly with My listings table scale */
+.nbox-row {
+    padding: 14px 20px;
+}
+
+.nbox-ic-btn,
+.nbox-ic-btn.is-danger {
+    height: 31px;
+    min-width: 31px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    padding: 0 12px;
+}
+
+.nbox-ic-btn.is-danger {
+    width: 31px;
+    padding: 0;
+}
+
+/* Kill muddy olive fill on Unread capsule in dark mode */
+[data-theme="dark"] .nbox-row-pill {
+    background: transparent;
+    border: 1px solid color-mix(in srgb, var(--nx-accent) 42%, transparent);
+    color: var(--nx-accent);
+    height: 20px;
+    padding: 0 8px;
+    font-size: 10.75px;
+}
+
+@media (max-width: 760px) {
+    .nbox-bar { padding: 14px 16px 8px; }
+    .nbox-group { padding: 8px 16px; }
+    .nbox-row { padding: 14px 16px; }
+}
+/* === FWR-POLISH-V6-END === */
+
+/* === FWR-POLISH-V7-START === */
+/* Exact 1:1 token & geometry parity with My listings (site.css + provider.css):
+   - Card & KPI cards: var(--surface), var(--line), radius 20px, var(--shadow-1)
+   - Search input: var(--surface-2), var(--field-line, var(--line)), 40px, 12px radius
+   - Sort & row buttons: .btn.btn-ghost.btn-sm (40px / 34px, 14px, 12px radius)
+   - Filter tabs: .pv .filters (34px, 14px, 12px radius, gap 8px, native amber glow)
+   - Badges: exact .badge / .badge.warn (99px, 3px 10px, 12.5px)
+   - Delete buttons (rows + bulk bar): quiet at rest, #B3243F only on hover/focus */
+
+.nbox-card,
+.nbox-stat {
+    background: var(--surface) !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 20px;
+    box-shadow: var(--shadow-1);
+}
+
+.nbox-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 22px 22px 0;
+    background: var(--surface) !important;
+    border-bottom: 0 !important;
+}
+
+.nbox-bar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.nbox-search {
+    flex: 1 1 260px;
+    min-width: 0;
+    max-width: none;
+}
+
+.nbox .nbox-search input[type="text"],
+.nbox .nbox-search input,
+[data-theme="dark"] .nbox .nbox-search input[type="text"],
+[data-theme="dark"] .nbox .nbox-search input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--field-line, var(--line)) !important;
+    border-radius: 12px;
+    background: var(--surface-2) !important;
+    color: var(--ink) !important;
+    font: inherit;
+    font-weight: 400;
+    box-shadow: none;
+    transition: border-color .2s, box-shadow .2s;
+}
+
+.nbox .nbox-search input[type="text"]::placeholder,
+.nbox .nbox-search input::placeholder,
+[data-theme="dark"] .nbox .nbox-search input[type="text"]::placeholder,
+[data-theme="dark"] .nbox .nbox-search input::placeholder {
+    color: var(--muted) !important;
+    font-weight: 400;
+    opacity: 1;
+}
+
+.nbox .nbox-search input[type="text"]:focus,
+.nbox .nbox-search input:focus,
+[data-theme="dark"] .nbox .nbox-search input[type="text"]:focus,
+[data-theme="dark"] .nbox .nbox-search input:focus {
+    outline: none;
+    border-color: var(--accent-text) !important;
+    background: var(--surface-2) !important;
+    box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+/* Sort button matches .pv .list-search .btn.btn-ghost.btn-sm */
+.nbox-sort,
+[data-theme="dark"] .nbox-sort {
+    flex: 0 0 auto;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line) !important;
+    background: transparent !important;
+    color: var(--ink) !important;
+    font: 600 14px var(--font-body);
+    box-shadow: none;
+    transition: border-color .2s;
+}
+
+.nbox-sort:hover,
+[data-theme="dark"] .nbox-sort:hover {
+    border-color: var(--accent) !important;
+    background: transparent !important;
+}
+
+/* Filter bar matches .pv .filters exactly */
+.nbox-bar-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.nbox-bar-left .nbox-check-wrap {
+    height: 22px;
+    padding-right: 10px;
+    margin-right: 2px;
+    border-right: 1px solid var(--line) !important;
+}
+
+.nbox-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nbox-tab,
+[data-theme="dark"] .nbox-tab {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line) !important;
+    background: transparent !important;
+    color: var(--ink) !important;
+    font: 600 14px var(--font-body);
+    white-space: nowrap;
+    box-shadow: none;
+    transition: transform .15s, filter .2s, border-color .2s;
+}
+
+.nbox-tab:hover,
+[data-theme="dark"] .nbox-tab:hover {
+    border-color: var(--accent) !important;
+    background: transparent !important;
+}
+
+.nbox-tab.is-active,
+[data-theme="dark"] .nbox-tab.is-active {
+    background: var(--accent) !important;
+    border-color: transparent !important;
+    color: var(--accent-ink) !important;
+    font-weight: 600;
+    box-shadow: 0 10px 22px -10px var(--accent-glow);
+}
+
+.nbox-tab.is-active:hover {
+    filter: brightness(1.06);
+}
+
+/* Group header matches .table th (no horizontal dividers cutting header) */
+.nbox-group,
+[data-theme="dark"] .nbox-group {
+    padding: 10px 22px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: var(--muted) !important;
+    background: transparent !important;
+    border-top: 0 !important;
+    border-bottom: 0 !important;
+}
+
+.nbox-group::first-letter {
+    text-transform: uppercase;
+}
+
+/* Rows match .table td (single border-top line; clear read/unread contrast) */
+.nbox-row {
+    padding: 14px 22px;
+    border-top: 1px solid var(--line) !important;
+    border-bottom: 0 !important;
+}
+
+.nbox-row.is-unread {
+    background: #FFFFFF;
+    box-shadow: inset 2.5px 0 0 var(--nb-rail);
+}
+
+[data-theme="dark"] .nbox-row {
+    background: var(--surface);
+    border-top-color: var(--line) !important;
+}
+
+[data-theme="dark"] .nbox-row:hover {
+    background: var(--surface-2);
+}
+
+[data-theme="dark"] .nbox-row.is-unread {
+    background: color-mix(in srgb, var(--surface) 95.5%, #FFFFFF 4.5%);
+    box-shadow: inset 2px 0 0 color-mix(in srgb, var(--nb-rail) 65%, transparent);
+}
+
+[data-theme="dark"] .nbox-row.is-unread:hover {
+    background: var(--surface-2);
+}
+
+/* Status capsule matches .badge & .badge.warn */
+.nbox-row-pill,
+[data-theme="dark"] .nbox-row-pill {
+    height: auto;
+    padding: 3px 10px;
+    border-radius: 99px;
+    border: 0 !important;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+    box-shadow: none;
+}
+
+[data-role="provider"] .nbox-row-pill {
+    background: rgb(227 154 11 / .16);
+    color: #8A5400;
+}
+
+[data-theme="dark"][data-role="provider"] .nbox-row-pill,
+[data-theme="dark"] [data-role="provider"] .nbox-row-pill {
+    background: rgb(227 154 11 / .16);
+    color: #F3B84A;
+}
+
+/* Row buttons match .btn.btn-ghost.btn-sm & .pv .btn-danger */
+.nbox-ic-btn,
+[data-theme="dark"] .nbox-ic-btn {
+    height: 34px;
+    min-width: 34px;
+    padding: 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    font: 600 14px var(--font-body);
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.nbox-ic-btn:hover,
+[data-theme="dark"] .nbox-ic-btn:hover {
+    border-color: var(--accent);
+    background: transparent;
+}
+
+.nbox-ic-btn.is-danger {
+    width: 34px;
+    padding: 0;
+}
+
+.nbox-ic-btn.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok),
+[data-theme="dark"] .nbox-ic-btn.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok) {
+    background: transparent !important;
+    border-color: var(--line) !important;
+    color: var(--muted) !important;
+}
+
+.nbox-ic-btn.is-danger:hover,
+.nbox-ic-btn.is-danger:focus-visible,
+[data-theme="dark"] .nbox-ic-btn.is-danger:hover,
+[data-theme="dark"] .nbox-ic-btn.is-danger:focus-visible {
+    background: #B3243F !important;
+    border-color: #B3243F !important;
+    color: #FFFFFF !important;
+}
+
+@media (max-width: 760px) {
+    .nbox-bar { padding: 16px 16px 0; }
+    .nbox-group { padding: 10px 16px; }
+    .nbox-row { padding: 14px 16px; }
+}
+
+/* Bulk bar Delete button: zero red at rest, #B3243F only on hover/focus */
+.nbox-bulk button.is-danger {
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+.nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok),
+[data-theme="dark"] .nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok) {
+    background: transparent !important;
+    border-color: transparent !important;
+    color: var(--ink) !important;
+    box-shadow: none !important;
+}
+.nbox-bulk button.is-danger:hover,
+.nbox-bulk button.is-danger:focus-visible,
+[data-theme="dark"] .nbox-bulk button.is-danger:hover,
+[data-theme="dark"] .nbox-bulk button.is-danger:focus-visible {
+    background: #B3243F !important;
+    border-color: #B3243F !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+/* === FWR-POLISH-V7-END === */
+
+/* === FWR dark-mode & active-state specificity fixes === */
+[data-theme="dark"] .nbox-ic-btn.is-pinned {
+    color: var(--nb-accent);
+    border-color: var(--nb-tint-border);
+    background: var(--nb-tint-soft);
+}
+[data-theme="dark"] .nbox-ic-btn.is-pinned:hover {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+    background: var(--nb-tint-soft);
+}
+.nbox-row.is-selected,
+.nbox-row.is-unread.is-selected {
+    background: var(--nb-selected);
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+.nbox-row.is-selected:hover,
+.nbox-row.is-unread.is-selected:hover {
+    background: var(--nb-selected);
+}
+[data-theme="dark"] .nbox-row.is-selected,
+[data-theme="dark"] .nbox-row.is-unread.is-selected {
+    background: color-mix(in srgb, var(--nx-accent) 12%, var(--surface, #0E1F1A));
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+[data-theme="dark"] .nbox-row.is-selected:hover,
+[data-theme="dark"] .nbox-row.is-unread.is-selected:hover {
+    background: color-mix(in srgb, var(--nx-accent) 16%, var(--surface, #0E1F1A));
+}
+.nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok),
+[data-theme="dark"] .nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok) {
+    color: #DCEAE4 !important;
+}

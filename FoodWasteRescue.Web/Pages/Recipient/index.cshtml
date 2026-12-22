@@ -1,7 +1,9 @@
 @page
+@using System.Globalization
 @model IndexModel
 @{ ViewData["Title"] = "Find food"; }
 <partial name="_RcptStyles" />
+<link rel="stylesheet" href="~/css/findfood.css" asp-append-version="true" />
 
 <div class="page-head">
     <div>
@@ -10,13 +12,16 @@
     </div>
 </div>
 
-<section class="card filter-card">
-    <form method="get" class="filters">
-        <label>Search
-            <input type="text" name="Search" value="@Model.Search" placeholder="Title, provider or area" />
+<section class="card filter-card ff-filter-card">
+    <form method="get" class="filters ff-filters">
+        <label class="field ff-col-search">
+            Search
+            <input type="text" name="Search" value="@Model.Search" placeholder="Title, provider or area" autocomplete="off" />
         </label>
-        <label>Category
-            <select name="CategoryId" data-uic-select>
+
+        <label class="field ff-col-category">
+            Category
+            <select name="CategoryId" aria-label="Category" data-no-ui>
                 <option value="0" data-placeholder>All categories</option>
                 @foreach (var c in Model.Categories)
                 {
@@ -24,8 +29,10 @@
                 }
             </select>
         </label>
-        <label>Location
-            <select name="Area" data-uic-select>
+
+        <label class="field ff-col-location">
+            Location
+            <select name="Area" aria-label="Location" data-no-ui>
                 <option value="">All areas</option>
                 @foreach (var a in Model.Areas)
                 {
@@ -33,22 +40,40 @@
                 }
             </select>
         </label>
-        <label>Pickup date
-            <input type="datetime-local" name="Date" data-min-now value="@(Model.Date?.ToString("yyyy-MM-ddTHH:mm"))" />
+
+        <div class="qty-pair ff-col-qty">
+            <label class="field">
+                Min. quantity
+                <span class="qty-box" data-ff-qty>
+                    <input class="qty-input" type="text" inputmode="decimal" autocomplete="off"
+                           name="MinQty" aria-label="Minimum quantity"
+                           min="0" step="0.5" data-start="1" data-no-ui
+                           value="@(Model.MinQty?.ToString("0.##", CultureInfo.InvariantCulture))" />
+                    <button type="button" class="qty-btn qty-minus" data-ff-step="-1" tabindex="-1" aria-label="Decrease minimum quantity"></button>
+                    <button type="button" class="qty-btn qty-plus" data-ff-step="1" tabindex="-1" aria-label="Increase minimum quantity"></button>
+                </span>
+            </label>
+            <label class="field">
+                Unit
+                <select name="Unit" aria-label="Unit" data-no-ui>
+                    <option value="">Any unit</option>
+                    @foreach (var u in IndexModel.Units)
+                    {
+                        <option value="@u" selected="@(Model.Unit == u)">@u</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        <label class="field ff-col-date ff-cal-host">
+            Pickup date
+            <input type="datetime-local" name="Date" aria-label="Pickup date"
+                   data-no-ui data-min-now="1" data-clearable
+                   data-min-day="@DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                   value="@(Model.Date?.ToString("yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture))" />
         </label>
-        <label>Min. quantity
-            <input type="number" name="MinQty" min="0" step="0.5" data-start="1" value="@Model.MinQty" />
-        </label>
-        <label>Unit
-            <select name="Unit">
-                <option value="">Any unit</option>
-                @foreach (var u in IndexModel.Units)
-                {
-                    <option value="@u" selected="@(Model.Unit == u)">@u</option>
-                }
-            </select>
-        </label>
-        <div class="filter-actions">
+
+        <div class="filter-actions ff-actions">
             <button class="btn btn-primary" type="submit">Apply filters</button>
             @if (Model.HasFilters)
             {
@@ -110,4 +135,9 @@
             }
         </div>
     </section>
+}
+
+@section Scripts {
+    <script src="~/js/provider-calendar.js" asp-append-version="true"></script>
+    <script src="~/js/recipient-filters.js" asp-append-version="true"></script>
 }

@@ -1,0 +1,111 @@
+@using System.Security.Claims
+@using FoodWasteRescue.Web.Data
+@using Microsoft.Data.SqlClient
+@inject Database Db
+@{
+    int unread = 0;
+    var uidStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (int.TryParse(uidStr, out var uid))
+    {
+        try
+        {
+            unread = Db.Scalar<int>(
+                "SELECT COUNT(*) FROM User_Notification WHERE user_id = @me AND ISNULL(is_read, 0) = 0",
+                new SqlParameter("@me", uid));
+        }
+        catch { unread = 0; }
+    }
+
+    string role = User.IsInRole("Administrator") ? "admin"
+                : User.IsInRole("Provider") ? "provider"
+                : "recipient";
+
+    string allUrl = role switch
+    {
+        "provider" => "/Provider/Notifications",
+        "recipient" => "/Recipient/Notifications",
+        _ => ""
+    };
+
+    string badgeText = unread > 99 ? "99+" : unread.ToString();
+}
+<div class="nb-wrap @(unread > 0 ? "has-unread" : "")"
+     data-nb-root
+     data-nb-role="@role"
+     data-nb-all-url="@allUrl"
+     data-nb-initial-unread="@unread">
+
+    <button class="nb-btn"
+            type="button"
+            data-nb-trigger
+            aria-haspopup="true"
+            aria-expanded="false"
+            aria-label="@(unread > 0 ? $"Notifications ({unread} unread)" : "Notifications")"
+            title="Notifications">
+        <svg class="nb-bell-svg" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.73 21a2 2 0 01-3.46 0" />
+            <line class="nb-dnd-slash" x1="3" y1="3" x2="21" y2="21" />
+        </svg>
+        <span class="nb-badge" data-nb-badge @(unread == 0 ? "hidden" : null)>@badgeText</span>
+    </button>
+
+    <section class="nb-panel" data-nb-panel aria-hidden="true" aria-label="Notifications">
+        <header class="nb-head">
+            <div class="nb-title-group">
+                <h2 class="nb-title">Notifications</h2>
+                <span class="nb-pill-count" data-nb-head-count @(unread == 0 ? "hidden" : null)>@unread new</span>
+            </div>
+            <div class="nb-head-tools">
+                <button type="button" class="nb-tool-btn" data-nb-mark-all title="Mark all as read" aria-label="Mark all as read" @(unread == 0 ? "disabled" : null)>
+                    <svg viewBox="0 0 24 24"><path d="M18 6L7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/></svg>
+                </button>
+                <button type="button" class="nb-tool-btn" data-nb-refresh title="Refresh" aria-label="Refresh notifications">
+                    <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                </button>
+                <span class="nb-tool-sep" aria-hidden="true"></span>
+                <button type="button" class="nb-tool-btn" data-nb-sound aria-label="Toggle notification chime"></button>
+                <button type="button" class="nb-tool-btn" data-nb-dnd aria-label="Toggle Do Not Disturb">
+                    <svg viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+                </button>
+                <button type="button" class="nb-tool-btn" data-nb-push aria-label="Toggle desktop alerts">
+                    <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+                </button>
+            </div>
+        </header>
+
+        <div class="nb-controls">
+            <div class="nb-tabs" role="tablist" aria-label="Filter notifications">
+                <span class="nb-tab-slider" data-nb-slider aria-hidden="true"></span>
+                <button type="button" class="nb-tab is-active" role="tab" aria-selected="true" data-nb-tab="all">All</button>
+                <button type="button" class="nb-tab" role="tab" aria-selected="false" data-nb-tab="unread">
+                    Unread <span class="nb-tab-dot" data-nb-tab-unread @(unread == 0 ? "hidden" : null)>@unread</span>
+                </button>
+                <button type="button" class="nb-tab" role="tab" aria-selected="false" data-nb-tab="pinned">
+                    Pinned <span class="nb-tab-dot" data-nb-tab-pinned hidden>0</span>
+                </button>
+                <button type="button" class="nb-tab" role="tab" aria-selected="false" data-nb-tab="requests">Requests</button>
+            </div>
+
+            <div class="nb-search-box">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input type="text" class="nb-search-input" data-nb-search placeholder="Search notifications..." autocomplete="off" spellcheck="false" />
+                <button type="button" class="nb-search-clear" data-nb-search-clear hidden aria-label="Clear search">&times;</button>
+            </div>
+
+            <div class="nb-chips" data-nb-chips></div>
+        </div>
+
+        <div class="nb-body" data-nb-body role="menu"></div>
+
+        <footer class="nb-foot">
+            @if (!string.IsNullOrEmpty(allUrl))
+            {
+                <a class="nb-view-all" href="@allUrl">
+                    <span>Open full inbox</span>
+                    <svg viewBox="0 0 24 24"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                </a>
+            }
+        </footer>
+    </section>
+</div>
