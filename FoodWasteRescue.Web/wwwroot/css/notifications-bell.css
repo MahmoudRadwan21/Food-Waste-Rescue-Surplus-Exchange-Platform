@@ -1453,3 +1453,34 @@
     color: var(--nb-muted);
 }
 /* === FWR-POLISH-V5-END === */
+
+/* === FWR dark-mode & active-state specificity fixes === */
+.nb-type-chip.is-active,
+[data-theme="dark"] .nb-type-chip.is-active {
+    background: var(--nb-accent);
+    border-color: transparent;
+    color: var(--nb-accent-ink);
+    font-weight: 700;
+    box-shadow: 0 6px 18px -6px var(--nb-accent-glow);
+}
+.nb-type-chip.is-active:hover,
+[data-theme="dark"] .nb-type-chip.is-active:hover {
+    background: var(--nb-accent);
+    border-color: transparent;
+    color: var(--nb-accent-ink);
+    filter: brightness(1.06);
+}
+.nb-type-chip.is-active span,
+[data-theme="dark"] .nb-type-chip.is-active span {
+    opacity: .84;
+}
+[data-theme="dark"] .nb-type-chip:not(.is-active):hover {
+    background: var(--nb-hover);
+    border-color: var(--nb-border-strong);
+    color: var(--nb-text);
+}
+[data-theme="dark"] .nb-item.is-focused,
+[data-theme="dark"] .nb-item.is-unread.is-focused {
+    background: var(--nb-unread-hover);
+    box-shadow: inset 0 0 0 1.5px var(--nb-accent);
+}

@@ -1716,3 +1716,37 @@
     box-shadow: none !important;
 }
 /* === FWR-POLISH-V7-END === */
+
+/* === FWR dark-mode & active-state specificity fixes === */
+[data-theme="dark"] .nbox-ic-btn.is-pinned {
+    color: var(--nb-accent);
+    border-color: var(--nb-tint-border);
+    background: var(--nb-tint-soft);
+}
+[data-theme="dark"] .nbox-ic-btn.is-pinned:hover {
+    color: var(--nb-accent);
+    border-color: var(--nb-accent);
+    background: var(--nb-tint-soft);
+}
+.nbox-row.is-selected,
+.nbox-row.is-unread.is-selected {
+    background: var(--nb-selected);
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+.nbox-row.is-selected:hover,
+.nbox-row.is-unread.is-selected:hover {
+    background: var(--nb-selected);
+}
+[data-theme="dark"] .nbox-row.is-selected,
+[data-theme="dark"] .nbox-row.is-unread.is-selected {
+    background: color-mix(in srgb, var(--nx-accent) 12%, var(--surface, #0E1F1A));
+    box-shadow: inset 3px 0 0 var(--nx-accent);
+}
+[data-theme="dark"] .nbox-row.is-selected:hover,
+[data-theme="dark"] .nbox-row.is-unread.is-selected:hover {
+    background: color-mix(in srgb, var(--nx-accent) 16%, var(--surface, #0E1F1A));
+}
+.nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok),
+[data-theme="dark"] .nbox-bulk button.is-danger:not(:hover):not(:focus-visible):not(.confirm-ok) {
+    color: #DCEAE4 !important;
+}
