@@ -1,54 +1,117 @@
 @page
+@using System.Text.Json
 @model FoodWasteRescue.Web.Pages.Provider.NotificationsModel
 @{
     ViewData["Title"] = "Notifications";
-    var unread = Model.Notifications.Count(x => !x.IsRead);
+    var seedJson = JsonSerializer.Serialize(new
+    {
+        serverNow = Model.ServerNow,
+        items = Model.Notifications.Select(n => new
+        {
+            id = n.Id,
+            type = n.Type,
+            message = n.Message,
+            createdAt = n.Date,
+            isRead = n.IsRead
+        })
+    });
 }
-<div class="page-head">
-    <div>
-        <h1>Notifications</h1>
-        <p>New pickup requests, complaint updates and account news.</p>
-    </div>
-    @if (unread > 0)
-    {
-        <form method="post" asp-page-handler="MarkAllRead">
-            <button class="btn btn-ghost" type="submit">Mark all as read</button>
-        </form>
-    }
-</div>
-<section class="card">
-    @if (Model.Notifications.Count == 0)
-    {
-        <p class="muted">No notifications yet. New pickup requests and complaint updates will show up here.</p>
-    }
-    else
-    {
-        <div class="table-wrap">
-            <table class="table">
-                <thead>
-                    <tr><th>Message</th><th>Type</th><th>Date</th><th>Status</th><th aria-label="Actions"></th></tr>
-                </thead>
-                <tbody>
-                    @foreach (var item in Model.Notifications)
-                    {
-                        <tr>
-                            <td class="cell-main wrap-anywhere">@if (item.IsRead) { <span>@item.Message</span> } else { <strong>@item.Message</strong> }</td>
-                            <td data-label="Type">@item.Type</td>
-                            <td class="muted nowrap" data-label="Date">@item.Date.ToString("d MMM yyyy, HH:mm")</td>
-                            <td data-label="Status"><span class="@(item.IsRead ? "badge done" : "badge warn")">@(item.IsRead ? "Read" : "Unread")</span></td>
-                            <td class="@(item.IsRead ? null : "cell-actions")">
-                                @if (!item.IsRead)
-                                {
-                                    <form method="post" asp-page-handler="MarkRead">
-                                        <input type="hidden" name="notificationId" value="@item.Id" />
-                                        <button class="btn btn-ghost btn-sm" type="submit">Mark read</button>
-                                    </form>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+<link rel="stylesheet" href="~/css/notifications-inbox.css" asp-append-version="true" />
+
+<section class="nbox" data-nbox-root>
+    <header class="nbox-hero">
+        <div>
+            <h1>Notifications</h1>
+            <p>Updates about your surplus listings, pickup requests, and account activity.</p>
         </div>
-    }
+        <div class="nbox-hero-actions">
+            <button type="button" class="nbox-btn" data-nbox-refresh>
+                <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 11-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+                <span>Refresh</span>
+            </button>
+            <button type="button" class="nbox-btn nbox-btn--primary" data-nbox-mark-all @(Model.UnreadCount == 0 ? "disabled" : null)>
+                <svg viewBox="0 0 24 24"><path d="M18 6L7 17l-5-5"/><path d="M22 10l-7.5 7.5L13 16"/></svg>
+                <span>Mark all read</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="nbox-stats">
+        <div class="nbox-stat">
+            <div class="nbox-stat-top">
+                <span class="nbox-stat-k">Total Notifications</span>
+                <span class="nbox-stat-ic nbox-stat-ic--green" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 002 2h16a2 2 0 002-2v-6l-3.45-6.89A2 2 0 0016.76 4H7.24a2 2 0 00-1.79 1.11z"/></svg>
+                </span>
+            </div>
+            <span class="nbox-stat-v" data-nbox-stat-total>@Model.Notifications.Count</span>
+            <span class="nbox-stat-sub">All activity in your inbox</span>
+        </div>
+
+        <div class="nbox-stat nbox-stat--accent">
+            <div class="nbox-stat-top">
+                <span class="nbox-stat-k">Unread</span>
+                <span class="nbox-stat-ic" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                </span>
+            </div>
+            <span class="nbox-stat-v" data-nbox-stat-unread>@Model.UnreadCount</span>
+            <span class="nbox-stat-sub">Awaiting your review</span>
+        </div>
+
+        <div class="nbox-stat">
+            <div class="nbox-stat-top">
+                <span class="nbox-stat-k">Pinned</span>
+                <span class="nbox-stat-ic nbox-stat-ic--amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V16h14v-.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6a1 1 0 011-1h1V3H7v2h1a1 1 0 011 1z"/></svg>
+                </span>
+            </div>
+            <span class="nbox-stat-v" data-nbox-stat-pinned>0</span>
+            <span class="nbox-stat-sub">Kept at the top of your list</span>
+        </div>
+    </div>
+
+    <div class="nbox-card">
+        <div class="nbox-bar">
+            <div class="nbox-bar-left">
+                <label class="nbox-check-wrap" title="Select all visible">
+                    <input type="checkbox" class="nbox-check" data-nbox-select-all />
+                </label>
+                <div class="nbox-tabs" role="tablist">
+                    <button type="button" class="nbox-tab is-active" data-nbox-tab="all">All</button>
+                    <button type="button" class="nbox-tab" data-nbox-tab="unread">
+                        Unread <span class="nb-tab-dot" data-nbox-tab-unread @(Model.UnreadCount == 0 ? "hidden" : null)>@Model.UnreadCount</span>
+                    </button>
+                    <button type="button" class="nbox-tab" data-nbox-tab="pinned">
+                        Pinned <span class="nb-tab-dot" data-nbox-tab-pinned hidden>0</span>
+                    </button>
+                    <button type="button" class="nbox-tab" data-nbox-tab="requests">Requests</button>
+                    <button type="button" class="nbox-tab" data-nbox-tab="system">System</button>
+                </div>
+            </div>
+            <div class="nbox-bar-right">
+                <div class="nbox-search">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                    <input type="text" data-nbox-search placeholder="Search notifications..." autocomplete="off" />
+                </div>
+                <button type="button" class="nbox-sort" data-nbox-sort>Newest first</button>
+            </div>
+        </div>
+
+        <div data-nbox-list></div>
+    </div>
+
+    <div class="nbox-bulk" data-nbox-bulk>
+        <span class="nbox-bulk-count" data-nbox-bulk-count>0 selected</span>
+        <button type="button" data-bulk-act="read">Mark read</button>
+        <button type="button" data-bulk-act="unread">Mark unread</button>
+        <button type="button" class="is-danger" data-bulk-act="delete">Delete</button>
+        <button type="button" data-bulk-act="clear">Cancel</button>
+    </div>
 </section>
+
+<script type="application/json" id="nbox-seed">@Html.Raw(seedJson)</script>
+
+@section Scripts {
+    <script src="~/js/notifications-inbox.js" asp-append-version="true"></script>
+}
