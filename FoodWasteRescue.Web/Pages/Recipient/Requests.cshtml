@@ -1,42 +1,88 @@
 @page
 @model RequestsModel
-@{ ViewData["Title"] = "My requests"; }
+@{
+    ViewData["Title"] = "My requests";
+    var total = Model.Requests.Count;
+    var statusCounts = Model.Requests
+        .GroupBy(r => r.Status)
+        .ToDictionary(g => g.Key, g => g.Count());
+    var standardStatuses = new[] { "Pending", "Accepted", "Rejected", "Cancelled" };
+    var extraStatuses = statusCounts.Keys.Where(k => !standardStatuses.Contains(k));
+    var allStatuses = standardStatuses.Concat(extraStatuses).ToList();
+}
 <partial name="_RcptStyles" />
+<link rel="stylesheet" href="~/css/recipient-requests.css" asp-append-version="true" />
 
-<div class="page-head"><div><h1>My requests</h1><p>Track every pickup request you sent.</p></div></div>
+<div class="page-head">
+    <div>
+        <h1>My requests</h1>
+        <p>Track every pickup request you sent. Use the chips to narrow down.</p>
+    </div>
+    <a class="btn btn-primary" href="/Recipient">Find food</a>
+</div>
 
-<section class="card">
-    @if (Model.Requests.Count == 0)
+<div class="rq-chips" role="group" aria-label="Filter requests by status" data-rq-filters>
+    <button type="button" class="rq-chip" data-rq-filter="" aria-current="true">
+        All <span>@total</span>
+    </button>
+    @foreach (var st in allStatuses)
     {
-        <p class="muted">You have not requested anything yet. <a href="/Recipient">Find food</a></p>
+        var count = statusCounts.TryGetValue(st, out var c) ? c : 0;
+        <button type="button" class="rq-chip" data-rq-filter="@st">
+            @st <span>@count</span>
+        </button>
+    }
+</div>
+
+<section class="card rq-card">
+    @if (total == 0)
+    {
+        <p class="rq-empty">You have not requested anything yet. <a href="/Recipient">Find food</a></p>
     }
     else
     {
-        <div class="table-wrap flush">
-            <table class="table table-fixed">
+        <div class="table-wrap rq-table-wrap" data-rq-wrap>
+            <table class="table table-fixed rq-table">
                 <colgroup>
-                    <col style="width:20%" /><col style="width:18%" /><col style="width:14%" />
-                    <col style="width:24%" /><col style="width:14%" /><col style="width:10%" />
+                    <col style="width:25%" />
+                    <col style="width:19%" />
+                    <col style="width:120px" />
+                    <col />
+                    <col style="width:112px" />
+                    <col style="width:112px" />
                 </colgroup>
                 <thead>
-                    <tr><th>Listing</th><th>Provider</th><th>Sent</th><th>Message</th><th>Status</th><th class="col-action">Action</th></tr>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Provider</th>
+                        <th>Sent</th>
+                        <th>Message</th>
+                        <th>Status</th>
+                        <th class="col-action">Action</th>
+                    </tr>
                 </thead>
-                <tbody>
+                <tbody data-rq-body>
                 @foreach (var r in Model.Requests)
                 {
-                    var tone = r.Status == "Accepted" ? "ok" : r.Status == "Pending" ? "warn" : "danger";
-                    <tr>
-                        <td class="cut" title="@r.Title"><strong>@r.Title</strong></td>
-                        <td class="cut" title="@r.Provider">@r.Provider</td>
-                        <td>@r.Date.ToString("dd MMM HH:mm")</td>
-                        <td class="cut" title="@r.Message">@(string.IsNullOrWhiteSpace(r.Message) ? "-" : r.Message)</td>
-                        <td><span class="badge dotted @tone">@r.Status</span></td>
+                    var tone = r.Status switch
+                    {
+                        "Accepted" or "Collected" or "Completed" => "ok",
+                        "Pending" => "warn",
+                        "Cancelled" => "done",
+                        _ => "danger"
+                    };
+                    <tr data-status="@r.Status">
+                        <td class="rq-col-title"><strong>@r.Title</strong></td>
+                        <td class="rq-col-provider">@r.Provider</td>
+                        <td class="rq-col-sent">@r.Date.ToString("dd MMM HH:mm")</td>
+                        <td class="rq-col-msg">@(string.IsNullOrWhiteSpace(r.Message) ? "—" : r.Message)</td>
+                        <td><span class="badge @tone">@r.Status</span></td>
                         <td class="col-action">
                             @if (r.Status == "Pending")
                             {
-                                <form method="post" asp-page-handler="Cancel" style="margin:0">
+                                <form method="post" asp-page-handler="Cancel" class="rq-cancel-form">
                                     <input type="hidden" name="requestId" value="@r.Id" />
-                                    <button class="btn btn-ghost" type="submit">Cancel</button>
+                                    <button class="btn btn-ghost btn-sm rq-cancel-btn" type="submit">Cancel</button>
                                 </form>
                             }
                         </td>
@@ -45,5 +91,53 @@
                 </tbody>
             </table>
         </div>
+        <p class="rq-empty" data-rq-empty hidden>No requests with this status.</p>
     }
 </section>
+
+@if (total > 0)
+{
+    @section Scripts {
+        <script>
+            (function () {
+                var bar = document.querySelector('[data-rq-filters]');
+                var wrap = document.querySelector('[data-rq-wrap]');
+                var body = document.querySelector('[data-rq-body]');
+                var emptyEl = document.querySelector('[data-rq-empty]');
+                if (!bar || !body) return;
+
+                var chips = Array.prototype.slice.call(bar.querySelectorAll('[data-rq-filter]'));
+                var rows = Array.prototype.slice.call(body.querySelectorAll('tr[data-status]'));
+
+                function apply(status) {
+                    var visible = 0;
+                    var lastVisible = null;
+                    rows.forEach(function (tr) {
+                        tr.classList.remove('is-last-visible');
+                        var match = !status || tr.getAttribute('data-status') === status;
+                        tr.hidden = !match;
+                        if (match) {
+                            visible++;
+                            lastVisible = tr;
+                        }
+                    });
+                    if (lastVisible) lastVisible.classList.add('is-last-visible');
+                    if (wrap) wrap.hidden = visible === 0;
+                    if (emptyEl) emptyEl.hidden = visible > 0;
+
+                    chips.forEach(function (chip) {
+                        var on = (chip.getAttribute('data-rq-filter') || '') === status;
+                        if (on) chip.setAttribute('aria-current', 'true');
+                        else chip.removeAttribute('aria-current');
+                    });
+                }
+
+                bar.addEventListener('click', function (e) {
+                    var chip = e.target.closest('[data-rq-filter]');
+                    if (!chip) return;
+                    apply(chip.getAttribute('data-rq-filter') || '');
+                });
+            })();
+        </script>
+    }
+}

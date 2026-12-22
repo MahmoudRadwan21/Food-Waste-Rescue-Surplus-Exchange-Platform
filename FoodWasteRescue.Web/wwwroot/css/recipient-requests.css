@@ -1,0 +1,227 @@
+/* recipient-requests.css - 1:1 visual parity with Provider "My listings" */
+
+.rq-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.rq-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 600 14px/1 var(--font-body);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .2s, background-color .2s, color .2s;
+}
+
+.rq-chip span {
+  color: var(--muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rq-chip:hover {
+  border-color: var(--accent);
+}
+
+.rq-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.rq-chip[aria-current="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.rq-chip[aria-current="true"] span {
+  color: inherit;
+}
+
+/* ---------- Single edge-to-edge rounded card (no nested box) ---------- */
+.rq-card {
+  padding: 0;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+  overflow: hidden;
+}
+
+.rq-card .rq-table-wrap {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 42%, transparent) transparent;
+}
+
+.rq-card .rq-table-wrap::-webkit-scrollbar { height: 8px; }
+.rq-card .rq-table-wrap::-webkit-scrollbar-track { background: transparent; }
+.rq-card .rq-table-wrap::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 40%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+
+.rq-table {
+  width: 100%;
+  min-width: 820px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 0;
+  margin: 0;
+  background: transparent;
+}
+
+.rq-table thead th {
+  padding: 13px 12px;
+  background: var(--surface-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.rq-table tbody td {
+  padding: 15px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  vertical-align: middle;
+  font-size: 14.5px;
+  line-height: 1.45;
+  color: var(--ink);
+  transition: background-color .15s;
+}
+
+.rq-table th:first-child,
+.rq-table td:first-child {
+  padding-left: 22px;
+}
+
+.rq-table th:last-child,
+.rq-table td:last-child {
+  padding-right: 22px;
+}
+
+.rq-table tbody tr:last-child td,
+.rq-table tbody tr.is-last-visible td {
+  border-bottom: 0;
+}
+
+.rq-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--surface-2) 65%, transparent);
+}
+
+.rq-table tbody tr[hidden] {
+  display: none;
+}
+
+/* ---------- Column typography (full visible text, clean wrapping) ---------- */
+.rq-table .rq-col-title,
+.rq-table .rq-col-provider,
+.rq-table .rq-col-msg {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.rq-table .rq-col-title strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.rq-table .rq-col-provider {
+  color: var(--ink);
+}
+
+.rq-table .rq-col-sent {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rq-table .rq-col-msg {
+  color: var(--muted);
+}
+
+.rq-table .col-action {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rq-table td.col-action {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* ---------- Clean borderless, dotless badges (exact site.css / My listings) ---------- */
+.rq-table .badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+/* ---------- Cancel button (Delete-style #B3243F hover) ---------- */
+.rq-cancel-form {
+  display: inline-block;
+  margin: 0;
+}
+
+.rq-cancel-btn {
+  padding: 0 14px;
+  transition: background-color .15s, border-color .15s, color .15s, transform .15s;
+}
+
+.rq-table .rq-cancel-btn:hover,
+.rq-table .rq-cancel-btn:focus-visible {
+  background: #B3243F;
+  border-color: #B3243F;
+  color: #FFFFFF;
+}
+
+.rq-empty {
+  padding: 24px 22px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14.5px;
+}
+
+.rq-empty[hidden] {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .rq-table th:first-child,
+  .rq-table td:first-child { padding-left: 16px; }
+  .rq-table th:last-child,
+  .rq-table td:last-child { padding-right: 16px; }
+  .rq-empty { padding: 20px 16px; }
+}
