@@ -31,6 +31,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/notifications-bell.css" asp-append-version="true" />
     <script>
         (function () {
             try {
@@ -96,6 +97,7 @@
                 }
                 else
                 {
+                    <partial name="_NotificationBell" />
                     <div class="dropdown" data-dropdown>
                         <button class="avatar" type="button" data-dropdown-btn aria-expanded="false" aria-label="Account menu">@initials</button>
                         <div class="menu menu-sm">
@@ -142,6 +144,7 @@
 </dialog>
 
 <script src="~/js/site.js" asp-append-version="true"></script>
+<script src="~/js/notifications-bell.js" asp-append-version="true"></script>
 <script src="~/js/ui-select.js" asp-append-version="true"></script>
 @if (!Context.Request.Path.StartsWithSegments("/Provider", StringComparison.OrdinalIgnoreCase))
 {
