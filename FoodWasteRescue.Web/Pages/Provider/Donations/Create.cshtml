@@ -52,17 +52,17 @@ else
                     </label>
                     <label class="field">
                         Pickup starts
-                        <input type="datetime-local" name="PickupStart" value="@(Model.PickupStart?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <input type="datetime-local" name="PickupStart" data-min-now value="@(Model.PickupStart?.ToString("yyyy-MM-ddTHH:mm"))" />
                         <span asp-validation-for="PickupStart" class="text-danger"></span>
                     </label>
                     <label class="field">
                         Pickup ends
-                        <input type="datetime-local" name="PickupEnd" value="@(Model.PickupEnd?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <input type="datetime-local" name="PickupEnd" data-min-now value="@(Model.PickupEnd?.ToString("yyyy-MM-ddTHH:mm"))" />
                         <span asp-validation-for="PickupEnd" class="text-danger"></span>
                     </label>
                     <label class="field">
                         Food expires
-                        <input type="datetime-local" name="Expiry" value="@(Model.Expiry?.ToString("yyyy-MM-ddTHH:mm"))" />
+                        <input type="datetime-local" name="Expiry" data-min-now value="@(Model.Expiry?.ToString("yyyy-MM-ddTHH:mm"))" />
                         <span asp-validation-for="Expiry" class="text-danger"></span>
                     </label>
                 </div>
