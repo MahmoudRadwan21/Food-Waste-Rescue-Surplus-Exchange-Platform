@@ -231,6 +231,11 @@ public class CreateModel : PageModel
             ModelState.AddModelError(nameof(StorageConditions), "Choose a valid storage condition.");
         }
 
+        if (PickupStart is DateTime pickupStart && pickupStart < now.AddMinutes(-1))
+        {
+            ModelState.AddModelError(nameof(PickupStart), "Pickup can't start in the past.");
+        }
+
         if (PickupStart is DateTime start && PickupEnd is DateTime end)
         {
             if (end <= start)

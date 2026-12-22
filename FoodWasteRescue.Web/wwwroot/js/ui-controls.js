@@ -1,7 +1,3 @@
-/* ui-controls.js - progressive enhancement for the dark-green / amber theme.
-   Auto-upgrades: input[type=date|datetime-local|time], quantity number inputs,
-   unit selects, "+ Add item" buttons and <details> "View as table".
-   Opt-in/out: data-stepper, data-uic-select, data-no-ui. */
 (function () {
   'use strict';
 
@@ -38,7 +34,6 @@
     return m ? { y: +m[1], m: +m[2] - 1, d: +m[3], h: m[4] ? +m[4] : 0, mi: m[5] ? +m[5] : 0 } : null;
   }
 
-  /* =============== Date & time picker =============== */
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   var offStyle = document.createElement('style');
   offStyle.textContent = '.uic-opt:disabled, .uic-ampm button:disabled { color: color-mix(in srgb, var(--uic-text) 30%, transparent); cursor: not-allowed; }';
@@ -63,14 +58,12 @@
   }
 
   function enhanceDate(inp) {
-    var kind = inp.type; // date | datetime-local | time
+        var kind = inp.type;
     var hasDate = kind !== 'time';
-    // A plain type="date" can still show the time column (value stays date-only, time is display-only).
-    // Auto for the Find food "Pickup date"; or opt in anywhere with data-with-time.
     var withTime = kind === 'date' && (inp.hasAttribute('data-with-time') ||
       /pickup/i.test((inp.name || '') + ' ' + (inp.id || '')));
     var hasTime = kind !== 'date' || withTime;
-    var timeSet = kind !== 'date'; // for date + time column: true once the user picks a time
+        var timeSet = kind !== 'date';
     var min = hasDate && inp.min ? parseVal(inp.min, kind) : null;
     var max = hasDate && inp.max ? parseVal(inp.max, kind) : null;
     var minNow = inp.hasAttribute('data-min-now');
@@ -407,7 +400,6 @@
     if (form) form.addEventListener('reset', function () { setTimeout(function () { loadFromInput(); }, 0); });
   }
 
-  /* =============== Quantity stepper =============== */
   function enhanceStepper(inp) {
     var wrap = el('div', 'uic-step');
     inp.parentNode.insertBefore(wrap, inp);
@@ -452,7 +444,6 @@
     sync();
   }
 
-  /* =============== Custom select =============== */
   function enhanceSelect(sel) {
     var wrap = el('div', 'uic-sel');
     sel.parentNode.insertBefore(wrap, sel);
@@ -548,7 +539,6 @@
     sync();
   }
 
-  /* =============== "+ Add another item" =============== */
   var ADD_RE = /^\+?\s*add\s+(another\s+)?item$/i;
 
   function adoptAddButtons(root) {
@@ -583,7 +573,6 @@
       else n.value = '';
     });
   }
-  /* <button data-uic-add="#items"> clones the first [data-item-row] inside #items. */
   function initCloners(root) {
     root.querySelectorAll('[data-uic-add]').forEach(function (b) {
       if (b.dataset.uicCloner) return;
@@ -591,7 +580,7 @@
       var rows = target && target.querySelectorAll('[data-item-row]');
       if (!rows || !rows.length) return;
       b.dataset.uicCloner = '1';
-      var tpl = rows[0].cloneNode(true); // captured before enhancement
+            var tpl = rows[0].cloneNode(true);
       b.addEventListener('click', function (e) {
         e.preventDefault();
         var all = target.querySelectorAll('[data-item-row]');
@@ -604,7 +593,6 @@
     });
   }
 
-  /* =============== View as table =============== */
   var NUM_RE = /^[\s\u25B2\u25BC+\-\u2013]*\d/;
   var EMPTY_RE = /^[\s\u2014\u2013-]*$/;
   function adoptTables(root) {
@@ -634,7 +622,6 @@
     });
   }
 
-  /* =============== wiring =============== */
   function skip(n) { return n.dataset.uiDone || n.hasAttribute('data-no-ui') || n.closest('.ui-date, .ui-select, .qty-box, .uic-dt, .uic-step, .uic-sel'); }
 
   function enhance(root) {
